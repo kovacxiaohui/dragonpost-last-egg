@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRAGONPOST — The Last Egg of Aethervale 龙邮：埃瑟谷的最后一枚龙蛋</title>
+<!--
+  DRAGONPOST — The Last Egg of Aethervale / 龙邮：埃瑟谷的最后一枚龙蛋
+  A complete, original, offline open-world fantasy RPG adventure.
+  Static files under game/ (index.html + src/*.js). Pure Canvas 2D. No network requests, no CDN,
+  no external assets — everything (art, sound, world) is generated in code.
+  Works from file:// in any desktop browser. Keyboard + mouse.
+
+  Screenshot staging modes (contest screenshots, real browser renders):
+    index.html?shot=1  riding the steed across the west bridge, Dragon Egg aboard
+    index.html?shot=2  accepting quests from Guildmaster Elara at the guild plaza
+    index.html?shot=3  delivering the Runed Blade at the Winterfest Market
+    index.html?shot=4  quest-complete / level-up screen at the Adventurers' Guild
+-->
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#1b2340;
+    font-family:"Segoe UI", system-ui, -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif; }
+  #game { display:block; width:100vw; height:100vh; cursor:crosshair; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="src/world.js"></script>
+<script src="src/quests.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/render.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
