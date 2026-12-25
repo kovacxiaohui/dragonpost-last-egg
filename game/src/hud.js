@@ -29,8 +29,12 @@ function drawHUD() {
     ctx.fillStyle = g; rr2(x + 1.5, y + 1.5, Math.max(6, (w - 3) * frac), h - 3, (h - 3) / 2); ctx.fill();
     text(label, x + w / 2, y + h / 2 + 0.5, 11.5, "#ffffff", "center", 800);
   };
-  bar(114, 52, 222, 15, 1, "#c0392b", "#ff7a5c", "HP 128 / 128");
-  bar(114, 71, 222, 12, 1, "#2456c8", "#4db2ff", "MP 64 / 64");
+  bar(114, 52, 222, 15, clamp(S.hp / S.maxHp, 0, 1), "#c0392b", "#ff7a5c",
+      "HP " + Math.ceil(S.hp) + " / " + S.maxHp);
+  bar(114, 71, 222, 12, clamp(S.mp / S.maxMp, 0, 1), "#2456c8", "#4db2ff",
+      "MP " + Math.floor(S.mp) + " / " + S.maxMp);
+  if (S.hurtT > 0) { ctx.strokeStyle = "rgba(255,80,60," + (S.hurtT * 1.8) + ")";
+    ctx.lineWidth = 3.4; rr2(18, 18, 336, 106, 18); ctx.stroke(); }
   bar(114, 87, 222, 13, (S.xp % 250) / 250, "#7a3fd0", "#c98aff", "XP " + S.xp);
 
   /* Quest tracker (right, under the minimap). */
@@ -47,6 +51,18 @@ function drawHUD() {
     ctx.beginPath(); ctx.arc(qx + 286 - (TASKS.length - 1 - i) * 14, qy + 147, 4.6, 0, 6.29); ctx.fill();
   }
 
+  /* Side-quest tracker (Whisperwood hermit), under the main quest. */
+  if (S.sideQuest > 0) {
+    const sy2 = qy + 178;
+    panel(qx, sy2, 304, 58, 16);
+    text("🌲 SIDE QUEST 支线 · Rowan 罗文", qx + 18, sy2 + 20, 14.5, "#8ef2c8", "left", 800);
+    text(S.sideQuest === 2 ? "✓ Complete 已完成 — forest is quiet 森林安静了"
+         : S.kills >= SIDE_QUEST_KILLS ? "? Return to Rowan 回耳语森林交任务"
+         : "⚔ Monsters defeated 击败怪物 " + S.kills + " / " + SIDE_QUEST_KILLS +
+           " · 🪙" + SIDE_QUEST_GOLD,
+         qx + 18, sy2 + 42, 14, "#e6f5ec", "left", 700);
+  }
+
   /* Gold + bag (bottom-left). */
   panel(18, VH - 84, 272, 66, 16);
   text("🪙 " + S.gold + " gold", 40, VH - 58, 25, "#ffd166", "left", 800);
@@ -54,16 +70,26 @@ function drawHUD() {
        40, VH - 31, 14.5, S.carrying ? RARITY[S.carrying.rarity] : "#cfe0f5", "left", 700);
 
   /* Item hotbar (bottom-center) with rarity-colored slots. */
-  const HOTBAR = [["🗡️","uncommon"],["🛡️","common"],["🧪","rare"],["📜","epic"],
-                  ["🔮","epic"],["🏹","rare"],["🪓","uncommon"]];
+  const HOTBAR = [["🗡️","uncommon","J"],["🔮","epic","K"],["🧪","rare","H"],
+                  ["🛡️","common",""],["📜","epic",""],["🏹","rare",""],["🪓","uncommon",""]];
   const slot = 54, gap = 6, hw = (HOTBAR.length + 1) * slot + HOTBAR.length * gap;
   const hx = VW / 2 - hw / 2, hy = VH - 78;
-  HOTBAR.forEach(([icon, rar], i) => {
+  HOTBAR.forEach(([icon, rar, key], i) => {
     const x = hx + i * (slot + gap);
     ctx.fillStyle = "rgba(16,20,44,0.82)"; rr2(x, hy, slot, slot, 10); ctx.fill();
     ctx.strokeStyle = RARITY[rar]; ctx.lineWidth = 2.6; ctx.stroke();
     text(icon, x + slot / 2, hy + slot / 2 + 1, 29, "#fff", "center", 400);
-    text(String(i + 1), x + 10, hy + 11, 11, "rgba(255,255,255,0.75)", "center", 700);
+    text(key || String(i + 1), x + 11, hy + 11, 12, key ? "#ffd166" : "rgba(255,255,255,0.75)", "center", 800);
+    if (key === "K" && S.novaCd > 0) {           // Frost Nova cooldown sweep
+      ctx.fillStyle = "rgba(8,12,30,0.72)";
+      rr2(x + 2, hy + 2, slot - 4, (slot - 4) * (S.novaCd / 6), 8); ctx.fill();
+      text(S.novaCd.toFixed(1), x + slot / 2, hy + slot / 2 + 1, 17, "#aee6ff", "center", 900);
+    }
+    if (key === "H") text("×" + S.potions, x + slot - 13, hy + slot - 11, 14, "#ffffff", "center", 900);
+    if (key === "J" && S.atkCd > 0) {
+      ctx.fillStyle = "rgba(8,12,30,0.55)";
+      rr2(x + 2, hy + 2, slot - 4, (slot - 4) * (S.atkCd / 0.38), 8); ctx.fill();
+    }
   });
   { // Quest-item slot: pulses with the carried item's rarity color.
     const x = hx + HOTBAR.length * (slot + gap);
@@ -86,7 +112,7 @@ function drawHUD() {
   /* Timer + controls hint (bottom-right). */
   panel(VW - 318, VH - 84, 300, 66, 16);
   text("⏱ " + fmtTime(S.elapsed), VW - 296, VH - 58, 24, "#ffffff", "left", 800);
-  text(mount.occupied ? "W/S ride · A/D steer · E dismount" : "WASD walk · Shift run · E ride · P pause",
+  text(mount.occupied ? "W/S ride · A/D steer · E dismount" : "WASD · J attack · K nova · H potion · E ride",
        VW - 296, VH - 31, 14.5, "#cfe0f5", "left", 600);
 
   /* Mute button (top-right corner, clickable). */
@@ -115,6 +141,9 @@ function drawMinimap() {
   const sx = v => mx + (v / WORLD_W) * mw, sy = v => my + (v / WORLD_H) * mh;
   ctx.save(); rr2(mx, my, mw, mh, 12); ctx.clip();
   ctx.fillStyle = "#b9c8e4"; ctx.fillRect(mx, my, mw, mh);
+  ctx.fillStyle = "rgba(38,110,80,0.65)";   // Whisperwood forest
+  ctx.fillRect(sx(FOREST.x0), sy(FOREST.y0), sx(FOREST.x1) - sx(FOREST.x0), sy(FOREST.y1) - sy(FOREST.y0));
+  text("🌲", sx(2700), sy(770), 15, "#14352a", "center", 400);
   ctx.fillStyle = "#3d7cae"; ctx.fillRect(mx, sy(RIVER_Y0), mw, sy(RIVER_Y1) - sy(RIVER_Y0));
   ctx.strokeStyle = "rgba(74,80,100,0.85)"; ctx.lineWidth = 4;
   for (const ry of H_ROADS) { ctx.beginPath(); ctx.moveTo(mx, sy(ry)); ctx.lineTo(mx + mw, sy(ry)); ctx.stroke(); }
@@ -137,6 +166,12 @@ function drawMinimap() {
     ctx.strokeStyle = "#2b3350"; ctx.lineWidth = 1.6; ctx.stroke();
     text(L.icon, sx(L.x), sy(L.y) - 11, 13, "#2b3350", "center", 400);
   }
+  for (const c of CHESTS) if (!c.opened) text("🎁", sx(c.x), sy(c.y), 11, "#333", "center", 400);
+  for (const e of enemies) if (!e.dead) {
+    ctx.fillStyle = ENEMY_TYPES[e.type].elite ? "#b45cff" : "#e63946";
+    ctx.beginPath(); ctx.arc(sx(e.x), sy(e.y), ENEMY_TYPES[e.type].elite ? 4.6 : 3, 0, 6.29); ctx.fill();
+  }
+  text("🌲", sx(HERMIT.x), sy(HERMIT.y) - 8, 12, "#333", "center", 400);
   // Steed + hero.
   text("🐴", sx(mount.x), sy(mount.y), 14, "#333", "center", 400);
   ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.arc(sx(player.x), sy(player.y), 6, 0, 6.29); ctx.fill();
@@ -182,7 +217,7 @@ function drawStartScreen() {
   text("🐉", cx, VH / 2 - 224, 58, "#fff", "center", 400);
   text("DRAGONPOST", cx, VH / 2 - 156, 70, "#ffffff", "center", 900);
   text("The Last Egg of Aethervale · 龙邮：埃瑟谷的最后一枚龙蛋", cx, VH / 2 - 104, 27, "#ffd98a", "center", 800);
-  text("Winterfest Eve. Three quests. One snowy open-world fantasy town.",
+  text("Winterfest Eve. Three quests, wild monsters, one snowy open-world town.",
        cx, VH / 2 - 60, 20, "#e6eefc", "center", 600);
   text("冬幕之夜，三件任务，跨过以太河，拯救埃瑟谷。", cx, VH / 2 - 30, 19, "#cfe0f5", "center", 600);
   // Quest card: the three quests with rarity-colored loot.
@@ -197,9 +232,9 @@ function drawStartScreen() {
     text("[" + l[2].toUpperCase() + "] " + l[3], lx + 20, VH / 2 + 82, 12.5, "#9fd8ff", "center", 600);
   });
   bigButton(startBtnRect(), "▶  Begin Adventure 开始冒险", "or press Enter 回车开始");
-  text("WASD / Arrows — walk 走路    Shift — run 奔跑    E — ride Swiftwind 骑坐骑    Click — walk there 点击移动",
+  text("WASD — walk 走路    Shift — run 奔跑    E — ride Swiftwind 骑坐骑    J — attack 攻击    K — Frost Nova 冰霜新星",
        cx, VH / 2 + 222, 17, "#e6eefc", "center", 600);
-  text("P / Esc — pause 暂停      M — mute 静音      Follow the glowing quest route 跟着发光任务路线走",
+  text("H — potion 药水    P — pause 暂停    M — mute 静音    Explore the Whisperwood 探索耳语森林，宝箱与支线等着你",
        cx, VH / 2 + 252, 17, "#cfe0f5", "center", 600);
 }
 function drawPauseScreen() {
@@ -219,7 +254,7 @@ function drawWinScreen() {
     ctx.fillRect(fx, fy, 7, 11);
   }
   ctx.globalAlpha = 1;
-  panel(cx - 370, VH / 2 - 282, 740, 560, 26);
+  panel(cx - 370, VH / 2 - 300, 740, 612, 26);
   text("🏆", cx, VH / 2 - 214, 54, "#fff", "center", 400);
   text("QUEST COMPLETE!", cx, VH / 2 - 154, 52, "#ffffff", "center", 900);
   text("全部任务完成！埃瑟谷的英雄诞生了 🎉", cx, VH / 2 - 108, 26, "#ffd98a", "center", 800);
@@ -237,7 +272,10 @@ function drawWinScreen() {
   text("Total gold 总金币", cx - 290, VH / 2 + 132, 21, "#ffffff", "left", 800);
   text("🪙 " + S.gold, cx + 290, VH / 2 + 132, 29, "#ffd166", "right", 900);
   text("⭐ +" + S.xp + " XP    Lv.3 → Lv." + heroLevel() + " LEVEL UP!", cx, VH / 2 + 166, 21, "#c98aff", "center", 800);
+  text("⚔ Monsters slain 击败怪物 " + S.kills + "    🎁 Chests opened 宝箱 " + S.chestsOpened + " / " + CHESTS.length +
+       (S.sideQuest === 2 ? "    🌲 Side quest ✓ 支线完成" : ""),
+       cx, VH / 2 + 196, 17.5, "#8ef2c8", "center", 700);
   const stars = S.elapsed < 240 ? "⭐⭐⭐" : S.elapsed < 420 ? "⭐⭐" : "⭐";
-  text("⏱ Time 用时 " + fmtTime(S.elapsed) + "    " + stars, cx, VH / 2 + 196, 19, "#9fd8ff", "center", 700);
+  text("⏱ Time 用时 " + fmtTime(S.elapsed) + "    " + stars, cx, VH / 2 + 224, 19, "#9fd8ff", "center", 700);
   bigButton(restartBtnRect(), "↻  Play Again 再战一轮", "or press Enter");
 }

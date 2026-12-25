@@ -72,8 +72,15 @@ const S = {
   route: [], routeTimer: 0,
   muted: false,
   shot: 0,                  // ?shot=1..4 screenshot staging mode
+  hp: 128, maxHp: 128,      // hero health (monsters bite back)
+  mp: 64, maxMp: 64,        // mana for Frost Nova
+  potions: 3,               // healing potions (H / 3)
+  kills: 0, chestsOpened: 0,
+  sideQuest: 0,             // 0 unmet Rowan, 1 active, 2 complete
+  atkCd: 0, novaCd: 0, swingT: 0, swingDir: 1,
+  hurtT: 0, iframes: 0, lastHurt: -99,
 };
-const player = { x: 1600, y: 560, vx: 0, vy: 0, face: 1, walk: 0, moving: false, clickTarget: null };
+const player = { x: 1600, y: 560, vx: 0, vy: 0, kx: 0, ky: 0, face: 1, walk: 0, moving: false, clickTarget: null };
 const mount  = { x: 1760, y: 560, angle: -Math.PI / 2, speed: 0, occupied: false };
 const cam = { x: player.x, y: player.y };
 const keys = {};

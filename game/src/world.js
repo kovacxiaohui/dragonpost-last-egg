@@ -111,6 +111,7 @@ while (placed < 54 && guard++ < 9000) {
   const w = rr(115, 205), h = rr(92, 155);
   if (onRoad(x, y, Math.max(w, h) / 2 + 16)) continue;
   if (inRiver(x, y, h / 2 + 26)) continue;
+  if (x > 2240 && x < 3160 && y > 480 && y < 1060) continue;  // Whisperwood forest
   // Keep the guild plaza (spawn, steed, quest NPCs) and every landmark door clear.
   if (x > 1330 && x < 1880 && y > 400 && y < 760) continue;
   let doorClear = true;
@@ -129,11 +130,31 @@ guard = 0;
 while (trees.length < 150 && guard++ < 6000) {
   const x = rr(60, WORLD_W - 60), y = rr(60, WORLD_H - 60);
   if (onRoad(x, y, 16) || inRiver(x, y, -6)) continue;
+  if (x > 1330 && x < 1880 && y > 400 && y < 760) continue;   // guild plaza
+  let doorClear = true;
+  for (const L of LANDMARKS) if (dist(x, y, L.door[0], L.door[1]) < 78) { doorClear = false; break; }
+  if (!doorClear) continue;
   let ok = true;
   for (const b of buildings)
     if (Math.abs(b.x - x) < b.w / 2 + 30 && Math.abs(b.y - y) < b.h / 2 + 30) { ok = false; break; }
   if (!ok) continue;
   trees.push({ x, y, r: rr(20, 34), pine: rnd() < 0.62, hue: rr(-14, 14), deco: rnd() < 0.16 });
+}
+// Whisperwood: a dense pine forest in the north-east (combat zone,
+// hermit camp, epic chest). Extra big pines packed between the roads.
+guard = 0;
+let forestTrees = 0;
+while (forestTrees < 135 && guard++ < 9000) {
+  const x = rr(2290, 3110), y = rr(525, 1015);
+  if (onRoad(x, y, 30)) continue;
+  if (dist(x, y, 2930, 655) < 150) continue;              // hermit camp clearing
+  if (dist(x, y, 3005, 905) < 95 || dist(x, y, 2395, 690) < 80) continue; // chests
+  let ok = true;
+  for (const b of buildings)
+    if (Math.abs(b.x - x) < b.w / 2 + 34 && Math.abs(b.y - y) < b.h / 2 + 34) { ok = false; break; }
+  if (!ok) continue;
+  trees.push({ x, y, r: rr(27, 43), pine: true, hue: rr(-18, 6), deco: rnd() < 0.22 });
+  forestTrees++;
 }
 // Street lamps along every road.
 for (const ry of H_ROADS) for (let x = 190; x < WORLD_W; x += 380) {

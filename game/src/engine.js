@@ -22,6 +22,11 @@ const sfx = {
   levelup() { [659,784,1047,1319].forEach((f,i)=>beep(f,.3,i*.13,"triangle",.1)); },
   win()     { [523,659,784,1047,784,1047].forEach((f,i)=>beep(f,.34,i*.16,"triangle",.09)); },
   click()   { beep(740, .07, 0, "triangle", .05); },
+  slash()   { beep(1180, .09, 0, "sawtooth", .035); beep(760, .12, .03, "sawtooth", .03); },
+  hit()     { beep(210, .1, 0, "square", .055); },
+  hurt()    { beep(160, .16, 0, "square", .07); beep(120, .2, .07, "square", .06); },
+  nova()    { [1568,1245,1047,1568].forEach((f,i)=>beep(f,.24,i*.06,"sine",.07)); },
+  chest()   { [784,988,1175,1568].forEach((f,i)=>beep(f,.26,i*.09,"triangle",.09)); },
 };
 
 /* ---------------- 8. Input ---------------- */
@@ -33,6 +38,9 @@ window.addEventListener("keydown", e => {
   if ((k === "p" || k === "escape") && (S.mode === "play" || S.mode === "pause"))
     S.mode = S.mode === "play" ? "pause" : "play";
   if (k === "e" && S.mode === "play") toggleMount();
+  if ((k === "j" || k === "f") && S.mode === "play") attack();
+  if ((k === "k" || k === "g") && S.mode === "play") frostNova();
+  if ((k === "h" || k === "3") && S.mode === "play") usePotion();
   if ((k === "enter" || k === " ") && S.mode === "start") startGame();
   if ((k === "enter" || k === "r") && S.mode === "win") restart();
 });
@@ -50,7 +58,7 @@ canvas.addEventListener("click", e => {
     player.clickTarget = { x: mx + cam.x - VW / 2, y: my + cam.y - VH / 2 };
 });
 function startBtnRect()   { return { x: VW/2 - 150, y: VH/2 + 118, w: 300, h: 62 }; }
-function restartBtnRect() { return { x: VW/2 - 150, y: VH/2 + 214, w: 300, h: 58 }; }
+function restartBtnRect() { return { x: VW/2 - 150, y: VH/2 + 242, w: 300, h: 58 }; }
 function hitStartBtn(x, y)   { const r = startBtnRect();   return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h; }
 function hitRestartBtn(x, y) { const r = restartBtnRect(); return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h; }
 
@@ -58,10 +66,13 @@ function hitRestartBtn(x, y) { const r = restartBtnRect(); return x > r.x && x <
 function startGame() {
   audio(); sfx.click();
   S.mode = "play";
-  showToast("⚔️ Winterfest Eve in Aethervale! Follow the glowing quest route. 冬幕夜，跟着发光的任务路线走！", 5);
+  showToast("⚔️ Winterfest Eve! Follow the quest route — J attack, K Frost Nova. 冬幕夜，J攻击 K冰霜新星，怪物出没小心！", 5.5);
 }
 function restart() {
   S.taskIdx = 0; S.gold = 0; S.xp = 0; S.elapsed = 0; S.carrying = null; S.progress = 0;
+  S.hp = S.maxHp; S.mp = S.maxMp; S.potions = 3; S.kills = 0; S.chestsOpened = 0;
+  S.sideQuest = 0; S.atkCd = 0; S.novaCd = 0; S.hurtT = 0; player.kx = 0; player.ky = 0;
+  resetCombat();
   player.x = 1600; player.y = 560; player.clickTarget = null;
   mount.x = 1760; mount.y = 560; mount.angle = -Math.PI / 2; mount.speed = 0; mount.occupied = false;
   cam.x = player.x; cam.y = player.y;
@@ -90,7 +101,7 @@ function completeTask() {
   if (task.kind === "home") sfx.deliver();
   S.gold += task.gold; S.xp += task.xp;
   let msg = task.say + "  (+" + task.xp + " XP)";
-  if (heroLevel() > lvBefore) { msg += "  ⭐ LEVEL UP! Lv." + heroLevel() + " 升级啦！"; sfx.levelup(); }
+  if (heroLevel() > lvBefore) { msg += "  ⭐ LEVEL UP! Lv." + heroLevel() + " 升级啦！"; levelUpFx(); }
   showToast(msg, 5.5);
   S.progress = 0;
   S.taskIdx++;
@@ -180,6 +191,9 @@ function update(dt) {
       player.walk += dt * (keys["shift"] ? 13 : 9.5);
     }
   }
+
+  /* --- combat, monsters, chests, side quest, particles --- */
+  updateCombat(dt);
 
   /* --- objective ring: stand in it to pick up / deliver / arrive --- */
   const op = objectivePoint();

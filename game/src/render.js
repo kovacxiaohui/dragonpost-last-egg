@@ -23,10 +23,10 @@ function shadowEllipse(x, y, rx, ry, a) {
 function drawGround(ox, oy) {
   // Snowy dusk ground with a soft blue-violet gradient.
   const g = ctx.createLinearGradient(0, 0, 0, VH);
-  g.addColorStop(0, "#aebfe0"); g.addColorStop(0.55, "#c3cfe8"); g.addColorStop(1, "#d7deef");
+  g.addColorStop(0, "#7e93c4"); g.addColorStop(0.5, "#97a9d2"); g.addColorStop(1, "#aebadd");
   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   // Plaza / park patches for texture (deterministic positions).
-  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.fillStyle = "rgba(255,255,255,0.22)";
   const patches = [[1080,640,520,300],[2140,640,520,300],[1080,1660,520,320],[2140,1660,520,320],[1600,1180,0,0]];
   for (const [x,y,w,h] of patches) if (w) { rr2(x-w/2-ox, y-h/2-oy, w, h, 46); ctx.fill(); }
   // Glowing rune circle on the guild plaza (spawn point).
@@ -381,7 +381,13 @@ function drawPerson(x, y, opt) {
   ctx.fillStyle = "#2b2b33";
   ctx.beginPath(); ctx.arc(x + f * 4.4 * s - 3.4 * s, y - 55 * s - bob, 1.7 * s, 0, 6.29); ctx.fill();
   ctx.beginPath(); ctx.arc(x + f * 4.4 * s + 3.4 * s, y - 55 * s - bob, 1.7 * s, 0, 6.29); ctx.fill();
-  if (opt.carry) text(opt.carry, x + 20 * s, y - 44 * s - bob, 21 * s, "#fff", "center", 400);
+  if (opt.carry) {
+    const pulse = 1 + Math.sin(S.t * 4.2) * 0.16;
+    const gg = ctx.createRadialGradient(x + 20 * s, y - 44 * s - bob, 2, x + 20 * s, y - 44 * s - bob, 34 * pulse);
+    gg.addColorStop(0, "rgba(255,196,64,0.75)"); gg.addColorStop(1, "rgba(255,196,64,0)");
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x + 20 * s, y - 44 * s - bob, 34 * pulse, 0, 6.29); ctx.fill();
+    text(opt.carry, x + 20 * s, y - 44 * s - bob, 23 * s, "#fff", "center", 400);
+  }
   if (opt.name) {
     ctx.font = "700 15px 'Segoe UI', system-ui, 'Microsoft YaHei', sans-serif";
     const tw = ctx.measureText(opt.name).width + 20;
@@ -442,7 +448,13 @@ function drawMount(ox, oy) {
   // Saddlebags + quest item.
   ctx.fillStyle = "#6e4a2f";
   rr2(-46, -34, 22, 17, 5); ctx.fill(); rr2(-46, 17, 22, 17, 5); ctx.fill();
-  if (S.carrying) text(S.carrying.icon, -35, -42, 25, "#fff", "center", 400);
+  if (S.carrying) {
+    const pulse = 1 + Math.sin(S.t * 4.2) * 0.16;
+    const gg = ctx.createRadialGradient(-35, -42, 2, -35, -42, 40 * pulse);
+    gg.addColorStop(0, "rgba(255,196,64,0.8)"); gg.addColorStop(1, "rgba(255,196,64,0)");
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(-35, -42, 40 * pulse, 0, 6.29); ctx.fill();
+    text(S.carrying.icon, -35, -42, 27, "#fff", "center", 400);
+  }
   ctx.restore();
   // Rider above the saddle.
   if (mount.occupied)
