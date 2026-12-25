@@ -25,6 +25,9 @@ Open `game/index.html` in a desktop browser and click **Begin Adventure**.
 | E | Ride / dismount Swiftwind the steed 上下坐骑 |
 | W/S + A/D (riding) | Ride + steer 骑乘 |
 | Mouse click | Walk to that point 点击移动 |
+| J / F | Sword attack 挥剑攻击 |
+| K / G | Frost Nova — AoE damage + slow, costs MP 冰霜新星 |
+| H / 3 | Drink a healing potion 喝治疗药水 |
 | P / Esc | Pause 暂停 |
 | M or 🔊 button | Mute 静音 |
 
@@ -48,14 +51,26 @@ and return to the Adventurers' Guild for the quest-complete screen.
 - A 7-step main quest chain with mainstream RPG loot and rarity tiers —
   Healing Potions ×12 [Rare], Dragon Egg [Legendary], Runed Blade [Epic] —
   paying 1,300 gold and 700 XP (Lv.3 → Lv.5).
-- 64 buildings with lit windows and Winterfest light strings, 150 trees,
+- 64 buildings with lit windows and Winterfest light strings, 220 trees,
   100 glowing street lamps, market stalls, sailing ships, 16 wandering
-  townsfolk, falling snow under a dusk sky, a glowing rune circle on the
-  guild plaza.
+  townsfolk, falling snow and aurora ribbons over a dusk-night town, a
+  glowing rune circle on the guild plaza.
+- **Whisperwood 耳语森林**: a dense pine forest in the north-east with
+  glowing mushrooms, a hermit's campfire, and monsters — slimes 史莱姆，
+  goblins 哥布林， frost wolves 霜狼， skeletons 骷髅兵， and an elite
+  **Frost Golem 寒冰巨像 (Lv.8)** guarding an epic treasure chest.
+- **Combat**: sword swings with crits and knockback, Frost Nova AoE +
+  slow, damage numbers, particle bursts, monster AI (wander / aggro /
+  chase / attack / leash / respawn), hero HP/MP, potions, friendly
+  respawn at the Guild rune circle. Kills pay gold + XP.
+- **Exploration**: 5 hidden treasure chests （宝箱） with rarity glows and
+  a side quest from Hermit Rowan 隐士罗文 — defeat 5 monsters for
+  300 gold. The carried Dragon Egg sheds a golden aura and sparkles.
 
 ## RPG systems 系统
 
-- Hero frame with portrait, level, HP / MP / XP bars
+- Hero frame with portrait, level, live HP / MP / XP bars (hurt flash)
+- Skill hotbar: J sword, K Frost Nova with cooldown sweep, H potion count
 - Main-quest tracker: quest name, objective (EN + 中文）, distance, reward,
   progress dots
 - Item hotbar with rarity-colored slots (common → legendary); the quest
@@ -73,8 +88,10 @@ and return to the Adventurers' Guild for the quest-complete screen.
 
 - `game/index.html` — entry page; `game/src/world.js` (world generation +
   routing), `quests.js` (quest chain, NPCs, state), `engine.js` (input,
-  flow, collision, update), `render.js` (world painter), `hud.js` (RPG
-  HUD + screens), `main.js` (frame composition, staging, boot)
+  flow, collision, update), `combat.js` (monsters, combat, chests,
+  Whisperwood, side quest, particles), `render.js` (world painter),
+  `hud.js` (RPG HUD + screens), `main.js` (frame composition, staging,
+  boot)
 - `main.ts` — Node 22+ entry: copies `game/` + `screenshots/` to `/output`
   and writes `dossier.json` via the vendored make.fun library
   (`MAKEFUN_OUTPUT_DIR=out node main.ts` locally)

@@ -1,12 +1,13 @@
 // DRAGONPOST — The Last Egg of Aethervale (龙邮：埃瑟谷的最后一枚龙蛋)
 // Entry for make.fun's "best open world game" contest (Node 22, standard
 // library only). The game is this directory's game/ folder: index.html plus
-// src/*.js (world / quests / engine / render / hud / main), plain static
+// src/*.js (world / quests / engine / combat / render / hud / main), plain
 // files a desktop browser loads offline — no library, no network request.
 // You are Kael, a Lv.3 adventurer running three Winterfest Eve quests for
 // named NPCs across a snowy fantasy river town (Healing Potions, a Dragon
-// Egg, a Runed Blade), on foot or riding the Swiftwind steed, earning gold
-// and XP and levelling up to Lv.5. This program hands the entry in: it
+// Egg, a Runed Blade), on foot or riding the Swiftwind steed, fighting
+// Whisperwood monsters (sword + Frost Nova), opening treasure chests and
+// running a hermit's side quest, earning gold and XP and levelling up. This program hands the entry in: it
 // copies game/ and screenshots/ beside this file to /output and writes
 // /output/dossier.json with the vendored make.fun library, exactly as the
 // kit starter does. Screenshots (first by name is the cover) are real
