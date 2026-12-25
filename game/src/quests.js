@@ -78,6 +78,8 @@ const S = {
   kills: 0, chestsOpened: 0,
   sideQuest: 0,             // 0 unmet Rowan, 1 active, 2 complete
   atkCd: 0, novaCd: 0, swingT: 0, swingDir: 1,
+  shards: 0, mapOpen: false, flying: false, bossKilled: false, // v3 exploration
+  dashCd: 0, dayT: 0.32, banner: null,
   hurtT: 0, iframes: 0, lastHurt: -99,
 };
 const player = { x: 1600, y: 560, vx: 0, vy: 0, kx: 0, ky: 0, face: 1, walk: 0, moving: false, clickTarget: null };
@@ -94,7 +96,7 @@ function showToast(text, secs) { S.toast = { text, until: S.t + (secs || 4) }; }
 /* Townsfolk NPCs wandering the sidewalks. */
 const NPC_COLORS = ["#c0392b","#2e6f8e","#2f7a4d","#b07a3f","#5b4a8a","#c25e7e","#44586e","#94505e"];
 const npcs = [];
-for (let i = 0; i < 16; i++) {
+for (let i = 0; i < 28; i++) {
   const horiz = rnd() < 0.6;
   npcs.push({
     x: horiz ? rr(200, WORLD_W - 200) : pick(V_ROADS) + pick([-1, 1]) * (ROAD_W / 2 + 22),

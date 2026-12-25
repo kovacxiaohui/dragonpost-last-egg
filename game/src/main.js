@@ -7,10 +7,13 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const ox = cam.x - VW / 2, oy = cam.y - VH / 2;
   drawGround(ox, oy);
+  drawRegions(ox, oy);
   drawForestFloor(ox, oy);
   drawRiver(ox, oy);
   drawRoads(ox, oy);
   drawRoute(ox, oy);
+  drawTelegraphs(ox, oy);
+  drawShards(ox, oy);
   drawObjective(ox, oy);
   drawStalls(ox, oy);
 
@@ -25,6 +28,9 @@ function render() {
     face: n.horiz ? n.dir : 1, walk: n.walk, moving: true, scale: 0.94 }) });
   for (const c of CHESTS) ents.push({ y: c.y + 12, fn: () => drawChest(c, ox, oy) });
   ents.push({ y: HERMIT.y + 20, fn: () => drawHermitCamp(ox, oy) });
+  for (const q of SIDE_QUESTS) ents.push({ y: q.y, fn: () => drawSideNpc(q, ox, oy) });
+  ents.push({ y: boss.y + 10, fn: () => drawBoss(ox, oy) });
+  ents.push({ y: wyvern.y + 14, fn: () => drawWyvern(ox, oy) });
   for (const e of enemies) if (!e.dead)
     ents.push({ y: e.y + 8, fn: () => drawEnemy(e, ox, oy) });
   ents.push({ y: mount.y + 16, fn: () => drawMount(ox, oy) });
@@ -48,7 +54,7 @@ function render() {
       text(mark, x, y - 131 + bob, 24, isCurrent ? "#5a3a00" : "#44506e", "center", 900);
     }});
   }
-  if (!mount.occupied) ents.push({ y: player.y, fn: () => drawPerson(player.x - ox, player.y - oy, {
+  if (!mount.occupied && !S.flying) ents.push({ y: player.y, fn: () => drawPerson(player.x - ox, player.y - oy, {
     coat:"#1f6f8e", cloak:"#274b73", scarf:"#ffd166", hood:true, sword:true,
     face: player.face, walk: player.walk, moving: player.moving,
     carry: S.carrying ? S.carrying.icon : null,
@@ -58,14 +64,19 @@ function render() {
 
   drawEggAura(ox, oy);
   drawSwing(ox, oy);
+  drawProjectiles(ox, oy);
   drawFx(ox, oy);
   drawLampGlow(ox, oy);
 
-  /* Dusk vignette: deep blue edges, warm center. */
+  /* Day/night tint: bright warm noon, deep blue night (v3 cycle). */
+  const dl = daylight();
   const vg = ctx.createRadialGradient(VW/2, VH/2, Math.min(VW, VH) * 0.40, VW/2, VH/2, Math.max(VW, VH) * 0.80);
-  vg.addColorStop(0, "rgba(26,30,74,0)"); vg.addColorStop(1, "rgba(16,20,56,0.58)");
+  vg.addColorStop(0, "rgba(26,30,74,0)");
+  vg.addColorStop(1, "rgba(16,20,56," + (0.62 - dl * 0.48) + ")");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
-  ctx.fillStyle = "rgba(46,52,118,0.16)"; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = dl > 0.72 ? "rgba(255,214,140," + (dl - 0.72) * 0.35 + ")"
+                            : "rgba(46,52,118," + (0.72 - dl) * 0.30 + ")";
+  ctx.fillRect(0, 0, VW, VH);
   /* Aurora ribbons shimmering over the dusk town. */
   ctx.save(); ctx.globalCompositeOperation = "lighter";
   for (let band = 0; band < 3; band++) {
@@ -74,7 +85,8 @@ function render() {
       const y = 26 + band * 30 + Math.sin(x * 0.004 + S.t * 0.35 + band * 1.7) * 22;
       x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = band === 1 ? "rgba(180,92,255,0.10)" : "rgba(80,240,190,0.12)";
+    ctx.strokeStyle = band === 1 ? "rgba(180,92,255," + (0.16 - dl * 0.14) + ")"
+                                 : "rgba(80,240,190," + (0.19 - dl * 0.16) + ")";
     ctx.lineWidth = 26 - band * 5; ctx.lineCap = "round"; ctx.stroke();
   }
   ctx.restore();
@@ -94,6 +106,9 @@ function render() {
   ctx.globalAlpha = 1;
 
   drawHUD();
+  drawBossBar();
+  drawRegionBanner();
+  drawWorldMap();
   if (S.mode === "start") drawStartScreen();
   if (S.mode === "pause") drawPauseScreen();
   if (S.mode === "win") drawWinScreen();
@@ -105,63 +120,78 @@ function render() {
    ~1 second after load. No effect without the query parameter.       */
 function stageShot(n) {
   S.shot = n;
-  resetCombat();
-  if (n === 1) {           // Cover: dusk ride across the west bridge, glowing Dragon Egg aboard
-    S.mode = "play"; S.taskIdx = 3;
+  resetCombat(); resetExplore();
+  const discoverAll = () => { for (const r of REGIONS) discoveredRegions.add(r.id);
+                              for (const L of LANDMARKS) discoveredLandmarks.add(L.id); };
+  const takeShards = k => { SHARDS.forEach((s, i) => { if (i < k) s.got = true; }); S.shards = k; };
+  if (n === 1) {           // Cover: bright morning wyvern flight over the river, Dragon Egg aboard
+    discoverAll(); takeShards(18);
+    S.mode = "play"; S.taskIdx = 3; S.dayT = 0.40;
     S.carrying = { icon:"🥚", item:"Dragon Egg", itemCn:"龙蛋", rarity:"legendary" };
-    S.gold = 640; S.xp = 330; S.elapsed = 184; S.hp = 112; S.mp = 52;
-    S.kills = 3; S.chestsOpened = 1; S.sideQuest = 1; S.potions = 3;
-    mount.occupied = true; mount.x = 560; mount.y = 1180; mount.angle = Math.PI / 2 - 0.38; mount.speed = 330;
-    player.x = mount.x; player.y = mount.y; cam.x = 650; cam.y = 1150;
-    burst(player.x, player.y - 50, "#ffc93f", 34, 150, 1.1, 4.2);
-    burst(player.x - 70, player.y - 20, "#b45cff", 18, 110, 1.0, 3.8);
-    addFloater(player.x + 60, player.y - 130, "[LEGENDARY] Dragon Egg 龙蛋", "#ff9d1c", 21);
-    showToast("🥚 The Dragon Egg is hatching soon — ride, Kael! 龙蛋快孵化了，骑快点！", 60);
-  } else if (n === 2) {    // Combat: Frost Nova vs the Whisperwood monsters
-    S.mode = "play"; S.taskIdx = 2; S.carrying = null;
-    S.gold = 890; S.xp = 470; S.elapsed = 318; S.hp = 94; S.mp = 34;
-    S.kills = 4; S.chestsOpened = 2; S.sideQuest = 1; S.potions = 2;
-    S.swingT = 0.2; S.swingDir = 1; S.novaCd = 4.2;
-    player.x = 2745; player.y = 745; player.face = 1; player.moving = true; player.walk = 2.4;
-    mount.x = 2560; mount.y = 880; mount.angle = -0.5; mount.occupied = false;
-    cam.x = 2765; cam.y = 720;
-    // Stage the pack around the hero: slime + goblin in the nova, wolf
-    // lunging in, the elite Frost Golem looming by its epic chest.
+    S.gold = 1240; S.xp = 330; S.elapsed = 184; S.hp = 128; S.mp = 64;
+    S.kills = 6; S.chestsOpened = 3; S.sideQuest = 1; S.potions = 3;
+    SIDE_QUESTS[0].state = 1; SIDE_QUESTS[0].base = 14;
+    SIDE_QUESTS[2].state = 1; SIDE_QUESTS[2].base = 2;
+    S.flying = true; wyvern.alt = 1; wyvern.angle = -0.32; wyvern.stamina = 12;
+    player.x = 820; player.y = 1150; player.face = 1;
+    wyvern.x = player.x; wyvern.y = player.y;
+    mount.x = 1760; mount.y = 560; mount.occupied = false;
+    cam.x = 920; cam.y = 1070;
+    burst(player.x, player.y - 130, "#ffc93f", 34, 150, 1.1, 4.2);
+    burst(player.x - 90, player.y - 70, "#aee6ff", 20, 120, 1.0, 3.8);
+    addFloater(player.x + 40, player.y - 215, "[LEGENDARY] Dragon Egg 龙蛋", "#ff9d1c", 22);
+    showToast("🐲 Flying the wyvern over the Aether River — 7 regions await! 骑飞龙越过以太河，7大区域等你探索！", 60);
+  } else if (n === 2) {    // Boss: Magma Wyrm phase 2 in the Ember Shrine volcano
+    discoverAll(); takeShards(27);
+    S.mode = "play"; S.taskIdx = 2; S.carrying = null; S.dayT = 0.63;
+    S.gold = 1890; S.xp = 720; S.elapsed = 486; S.hp = 96; S.mp = 38;
+    S.kills = 14; S.chestsOpened = 6; S.sideQuest = 2; S.potions = 3;
+    SIDE_QUESTS[3].state = 1; SIDE_QUESTS[2].state = 2;
+    S.swingT = 0.2; S.swingDir = 1; S.novaCd = 3.4;
+    player.x = 4080; player.y = 2260; player.face = 1; player.moving = true; player.walk = 2.4;
+    mount.x = 3900; mount.y = 2380; mount.angle = -0.5; mount.occupied = false;
+    wyvern.x = 3720; wyvern.y = 2280; wyvern.angle = 0.4;
+    cam.x = 4260; cam.y = 2210;
+    boss.x = 4330; boss.y = 2230; boss.hp = 512; boss.phase = 2;
+    boss.aggro = true; boss.announced = true; boss.face = -1;
+    telegraphs.push({ x: player.x + 30, y: player.y + 66, r: 128, t: 0.55, maxT: 1.15 });
+    telegraphs.push({ x: player.x - 190, y: player.y - 120, r: 128, t: 0.85, maxT: 1.15 });
+    projectiles.push({ x: 4210, y: 2136, vx: -300, vy: 90, life: 2 });
+    projectiles.push({ x: 4140, y: 2080, vx: -290, vy: 150, life: 2 });
     const place = (type, x, y, hpFrac) => {
       const e = enemies.find(en => en.type === type && !en.staged);
       e.staged = true; e.x = x; e.y = y; e.hp = Math.round(e.maxHp * hpFrac);
-      e.aggro = true; e.face = x > player.x ? -1 : 1; e.hurtT = 0;
-      if (type !== "golem") e.slowT = 2;
+      e.aggro = true; e.face = x > player.x ? -1 : 1;
       return e;
     };
-    place("slime", 2862, 712, 0.42); place("goblin", 2850, 800, 0.58);
-    place("wolf", 2635, 668, 0.8);   place("skeleton", 2648, 828, 0.66);
-    place("golem", 2975, 845, 0.86);
+    place("imp", 4200, 2320, 0.6); place("imp", 3980, 2000, 0.8);
     for (const e of enemies) delete e.staged;
     addRing(player.x, player.y - 18, 205, "rgba(127,212,232,0.95)");
-    rings[0].r = 168;
+    rings[rings.length - 1].r = 168;
     burst(player.x, player.y - 34, "#aee6ff", 44, 250, 0.8, 4.2);
-    burst(2862, 686, "#ffd166", 16, 170, 0.7, 4);
-    addFloater(2862, 640, "CRIT -41", "#ffd166", 26);
-    addFloater(2850, 728, "-33", "#ffffff", 21);
-    addFloater(2648, 756, "-29", "#ffffff", 20);
-    addFloater(player.x - 40, player.y - 128, "❄ Frost Nova 冰霜新星", "#aee6ff", 21);
-    showToast("🌲 Rowan's quest 隐士任务：4 / 5 monsters — one more! 还差一只！", 60);
-  } else if (n === 3) {    // Night town: delivering the Runed Blade at Winterfest Market
-    S.mode = "play"; S.taskIdx = 5;
-    S.carrying = { icon:"⚔️", item:"Runed Blade", itemCn:"符文之剑", rarity:"epic" };
-    S.gold = 1420; S.xp = 640; S.elapsed = 402; S.hp = 121; S.mp = 58;
-    S.kills = 7; S.chestsOpened = 3; S.sideQuest = 2; S.potions = 3;
-    player.x = 1536; player.y = 1964; player.face = 1; player.moving = true; player.walk = 2.2;
-    mount.x = 1880; mount.y = 1960; mount.angle = 0.2; mount.occupied = false;
-    cam.x = 1600; cam.y = 1904;
-    burst(player.x + 30, player.y - 60, "#b45cff", 22, 130, 1.0, 4);
-    addFloater(player.x + 90, player.y - 140, "[EPIC] Runed Blade 符文之剑", "#b45cff", 20);
-    showToast("⚔️ Champion Sera awaits her Runed Blade 竞技冠军塞拉等着符文之剑", 60);
-  } else if (n === 4) {    // Quest complete / level-up screen at the Guild
-    S.mode = "win"; S.taskIdx = TASKS.length; S.gold = 2140; S.xp = 860; S.elapsed = 512;
-    S.hp = 128; S.mp = 64; S.kills = 11; S.chestsOpened = 5; S.sideQuest = 2;
-    player.x = 1600; player.y = 500; cam.x = 1600; cam.y = 560;
+    burst(boss.x - 80, boss.y - 90, "#ffd166", 22, 190, 0.8, 4.4);
+    addFloater(boss.x - 150, boss.y - 150, "CRIT -47", "#ffd166", 27);
+    addFloater(player.x - 30, player.y - 132, "❄ Frost Nova 冰霜新星", "#aee6ff", 21);
+    S.banner = { text: "🌋 Ember Shrine · 余烬神龛火山", until: S.t + 60 };
+    showToast("🐲 Magma Wyrm Phase 2 — dodge the red eruption circles! 熔火巨龙二阶段，躲开红圈！", 60);
+  } else if (n === 3) {    // World map: 7 regions, exploration %, fast travel
+    discoverAll(); takeShards(27);
+    S.mode = "play"; S.taskIdx = 3; S.dayT = 0.46; S.mapOpen = true;
+    S.carrying = { icon:"🥚", item:"Dragon Egg", itemCn:"龙蛋", rarity:"legendary" };
+    S.gold = 1890; S.xp = 720; S.elapsed = 486; S.hp = 118; S.mp = 52;
+    S.kills = 14; S.chestsOpened = 6; S.sideQuest = 2; S.potions = 3;
+    SIDE_QUESTS[0].state = 2; SIDE_QUESTS[2].state = 1; SIDE_QUESTS[3].state = 1;
+    player.x = 2420; player.y = 3020; player.face = 1;
+    mount.x = 2560; mount.y = 3060; mount.occupied = false;
+    cam.x = 2420; cam.y = 3020;
+  } else if (n === 4) {    // Quest complete at night, Winterfest Market behind
+    discoverAll(); takeShards(36);
+    S.mode = "win"; S.taskIdx = TASKS.length; S.dayT = 0.93;
+    S.gold = 3240; S.xp = 1240; S.elapsed = 612;
+    S.hp = 128; S.mp = 64; S.kills = 23; S.chestsOpened = 8; S.sideQuest = 2;
+    S.bossKilled = true; boss.dead = true;
+    SIDE_QUESTS.forEach(q => q.state = 2);
+    player.x = 1600; player.y = 1964; cam.x = 1600; cam.y = 1920;
   }
   if (S.mode === "play") {
     const op = objectivePoint();

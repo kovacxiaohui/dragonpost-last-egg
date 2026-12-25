@@ -33,7 +33,13 @@ const sfx = {
 window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   keys[k] = true;
-  if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) e.preventDefault();
+  if (["arrowup","arrowdown","arrowleft","arrowright"," ","tab"].includes(k)) e.preventDefault();
+  if (k === "tab" && S.mode === "play") { S.mapOpen = !S.mapOpen; sfx.click(); return; }
+  if (k === "escape" && S.mapOpen) { S.mapOpen = false; return; }
+  if (k === "q" && S.mode === "play" && !S.mapOpen) toggleFlight();
+  if (k === "t" && S.mode === "play") { S.dayT = (S.dayT + 0.125) % 1;
+    showToast(phaseName() + " " + String(Math.floor(S.dayT * 24)).padStart(2, "0") + ":00", 1.8); }
+  if (k === " " && S.mode === "play") dash();
   if (k === "m") { S.muted = !S.muted; showToast(S.muted ? "🔇 Sound off 静音" : "🔊 Sound on 声音开", 1.6); }
   if ((k === "p" || k === "escape") && (S.mode === "play" || S.mode === "pause"))
     S.mode = S.mode === "play" ? "pause" : "play";
@@ -53,6 +59,7 @@ canvas.addEventListener("click", e => {
   if (S.mode === "start") { if (hitStartBtn(mx, my)) startGame(); return; }
   if (S.mode === "win")   { if (hitRestartBtn(mx, my)) restart(); return; }
   if (S.mode === "pause") { S.mode = "play"; return; }
+  if (S.mapOpen) { mapClick(mx, my); return; }
   // Click-to-move: walk (or steer) toward the clicked world point.
   if (S.mode === "play" && !mount.occupied)
     player.clickTarget = { x: mx + cam.x - VW / 2, y: my + cam.y - VH / 2 };
@@ -66,13 +73,13 @@ function hitRestartBtn(x, y) { const r = restartBtnRect(); return x > r.x && x <
 function startGame() {
   audio(); sfx.click();
   S.mode = "play";
-  showToast("⚔️ Winterfest Eve! Follow the quest route — J attack, K Frost Nova. 冬幕夜，J攻击 K冰霜新星，怪物出没小心！", 5.5);
+  showToast("⚔️ Winterfest Eve! Tab world map, Q fly wyvern, J attack. 冬幕夜：Tab地图 Q飞行 J攻击，探索7大区域！", 5.5);
 }
 function restart() {
   S.taskIdx = 0; S.gold = 0; S.xp = 0; S.elapsed = 0; S.carrying = null; S.progress = 0;
   S.hp = S.maxHp; S.mp = S.maxMp; S.potions = 3; S.kills = 0; S.chestsOpened = 0;
   S.sideQuest = 0; S.atkCd = 0; S.novaCd = 0; S.hurtT = 0; player.kx = 0; player.ky = 0;
-  resetCombat();
+  resetCombat(); resetExplore();
   player.x = 1600; player.y = 560; player.clickTarget = null;
   mount.x = 1760; mount.y = 560; mount.angle = -Math.PI / 2; mount.speed = 0; mount.occupied = false;
   cam.x = player.x; cam.y = player.y;
@@ -152,10 +159,12 @@ function update(dt) {
     return;
   }
   if (S.shot) return; // screenshot staging: hold the staged pose, world still animates
+  if (S.mapOpen) return; // world map open: world pauses, map stays live
   S.elapsed += dt;
 
-  /* --- movement: riding Swiftwind or on foot --- */
-  if (mount.occupied) {
+  /* --- movement: flying wyvern / riding Swiftwind / on foot --- */
+  if (S.flying) { /* updateExplore moves the hero */ }
+  else if (mount.occupied) {
     const fwd = (keys["w"] || keys["arrowup"]) ? 1 : 0;
     const back = (keys["s"] || keys["arrowdown"]) ? 1 : 0;
     const left = (keys["a"] || keys["arrowleft"]) ? 1 : 0;
@@ -194,11 +203,12 @@ function update(dt) {
 
   /* --- combat, monsters, chests, side quest, particles --- */
   updateCombat(dt);
+  updateExplore(dt);
 
   /* --- objective ring: stand in it to pick up / deliver / arrive --- */
   const op = objectivePoint();
   const dObj = dist(player.x, player.y, op.x, op.y);
-  if (dObj < 74) {
+  if (dObj < 74 && !S.flying) {
     S.progress += dt / 0.85;
     if (S.progress >= 1) completeTask();
   } else S.progress = Math.max(0, S.progress - dt * 1.6);

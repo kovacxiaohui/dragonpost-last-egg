@@ -36,12 +36,12 @@ function resize() {
 }
 window.addEventListener("resize", resize); resize();
 
-const WORLD_W = 3200, WORLD_H = 2400;          // world is much larger than the screen
+const WORLD_W = 4800, WORLD_H = 3600;   // v3: 7 regions, town + 6 wild biomes          // world is much larger than the screen
 const RIVER_Y0 = 1060, RIVER_Y1 = 1300;        // the Aether River band
-const BRIDGE_X = [560, 2620];                  // two bridges cross it
+const BRIDGE_X = [560, 2620, 3680];                  // two bridges cross it
 const ROAD_W = 92;                             // road width
-const H_ROADS = [430, 900, 1470, 1920];        // horizontal road centerlines
-const V_ROADS = [560, 1600, 2620];             // vertical road centerlines (560/2620 = bridges)
+const H_ROADS = [430, 900, 1470, 1920, 2620, 3320];        // horizontal road centerlines
+const V_ROADS = [560, 1600, 2620, 3680, 4400];             // vertical road centerlines (560/2620 = bridges)
 
 // Deterministic seeded RNG so the town layout never changes between loads.
 let _seed = 20261224;
@@ -71,6 +71,11 @@ const LANDMARKS = [
   { id:"shrine",  en:"Ancient Shrine",     cn:"远古神龛",   x:1600, y:740,  w:130, h:130, roof:"#6e3b2e", wall:"#e5d3ae", icon:"🗿", door:[1600,900] },
   { id:"tavern",  en:"Gilded Boar Tavern", cn:"金猪酒馆",   x:1030, y:1360, w:190, h:120, roof:"#b07a3f", wall:"#f6ead2", icon:"🍺", door:[1030,1470] },
   { id:"library", en:"Mage Library",       cn:"法师图书馆", x:2170, y:1360, w:210, h:130, roof:"#44586e", wall:"#e6e2d8", icon:"📚", door:[2170,1470] },
+  { id:"crystal", en:"Crystal Caverns",    cn:"晶洞",       x:4250, y:650,  w:260, h:150, roof:"#6a4a9e", wall:"#e9e0f7", icon:"💎", door:[4250,900] },
+  { id:"ember",   en:"Ember Shrine",       cn:"余烬神龛",   x:4250, y:1720, w:260, h:150, roof:"#8e3b26", wall:"#f2ddcc", icon:"🌋", door:[4250,1920] },
+  { id:"lake",    en:"Frozen Lake Lodge",  cn:"冻结湖小屋", x:800,  y:3000, w:250, h:145, roof:"#2e6f8e", wall:"#e2f2fa", icon:"🧊", door:[800,3320] },
+  { id:"meadow",  en:"Sunpetal Meadow",    cn:"向阳花海",   x:2300, y:3000, w:260, h:145, roof:"#7ab648", wall:"#f4f2dc", icon:"🌻", door:[2300,3320] },
+  { id:"sky",     en:"Sky Harbor",         cn:"天空港",     x:4250, y:3050, w:270, h:155, roof:"#31556e", wall:"#dfeaf5", icon:"🛩️", door:[4250,3320] },
 ];
 function lm(id) { return LANDMARKS.find(l => l.id === id); }
 
@@ -106,12 +111,14 @@ function addBuilding(x, y, w, h, roof, wall, landmark) {
 // avoids roads, the river and each other.
 for (const L of LANDMARKS) addBuilding(L.x, L.y, L.w, L.h, L.roof, L.wall, L);
 let placed = 0, guard = 0;
-while (placed < 54 && guard++ < 9000) {
+while (placed < 104 && guard++ < 20000) {
   const x = rr(150, WORLD_W - 150), y = rr(150, WORLD_H - 150);
   const w = rr(115, 205), h = rr(92, 155);
   if (onRoad(x, y, Math.max(w, h) / 2 + 16)) continue;
   if (inRiver(x, y, h / 2 + 26)) continue;
   if (x > 2240 && x < 3160 && y > 480 && y < 1060) continue;  // Whisperwood forest
+  if (x > 3300 || y > 2430) continue;   // v3 wild biomes stay wild (no filler houses)
+  if (dist(x, y, 780, 2050) < 190 || dist(x, y, 2885, 2155) < 190) continue; // wolf den + roost chest clearings
   // Keep the guild plaza (spawn, steed, quest NPCs) and every landmark door clear.
   if (x > 1330 && x < 1880 && y > 400 && y < 760) continue;
   let doorClear = true;
@@ -127,10 +134,12 @@ while (placed < 54 && guard++ < 9000) {
 }
 // Trees everywhere they fit: parks, riverbanks, between houses.
 guard = 0;
-while (trees.length < 150 && guard++ < 6000) {
+while (trees.length < 250 && guard++ < 12000) {
   const x = rr(60, WORLD_W - 60), y = rr(60, WORLD_H - 60);
   if (onRoad(x, y, 16) || inRiver(x, y, -6)) continue;
   if (x > 1330 && x < 1880 && y > 400 && y < 760) continue;   // guild plaza
+  if (x > 3300 && y < 2430) continue;   // crystal / ember biomes: props instead of pines
+  if (x > 3300 && y > 2430) continue;   // sky harbor platforms
   let doorClear = true;
   for (const L of LANDMARKS) if (dist(x, y, L.door[0], L.door[1]) < 78) { doorClear = false; break; }
   if (!doorClear) continue;
@@ -197,7 +206,10 @@ function addEdge(a, b) {
   }
   for (const rx of V_ROADS) {
     const ys = [...H_ROADS].sort((a, b) => a - b);
-    for (let i = 0; i + 1 < ys.length; i++) addEdge(nodeKey(rx, ys[i]), nodeKey(rx, ys[i + 1]));
+    for (let i = 0; i + 1 < ys.length; i++) {
+      if (ys[i] < RIVER_Y0 && ys[i + 1] > RIVER_Y1 && !BRIDGE_X.includes(rx)) continue; // river: bridges only
+      addEdge(nodeKey(rx, ys[i]), nodeKey(rx, ys[i + 1]));
+    }
   }
   // Connect each landmark door to the nearest point on its nearest road.
   for (const L of LANDMARKS) {
@@ -234,5 +246,18 @@ function findRoute(sx, sy, tx, ty) {
   while (cur) { chain.unshift(graph.get(cur)); cur = prev.get(cur); }
   for (const n of chain) pts.push({ x: n.x, y: n.y });
   pts.push({ x: tx, y: ty });
+  /* If the first/last hop crosses the river away from a bridge (hero
+     standing on a bank), route it over the nearest bridge instead. */
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const A = pts[i], B = pts[i + 1];
+    if ((A.y - 1180) * (B.y - 1180) < 0 &&
+        !BRIDGE_X.some(bx => Math.abs(A.x - bx) < 70 && Math.abs(B.x - bx) < 70)) {
+      const bx = BRIDGE_X.reduce((best, v) =>
+        Math.abs(v - A.x) < Math.abs(best - A.x) ? v : best, BRIDGE_X[0]);
+      const dir = A.y < 1180 ? 1 : -1;
+      pts.splice(i + 1, 0, { x: bx, y: 1180 - dir * 190 }, { x: bx, y: 1180 + dir * 190 });
+      i += 2;
+    }
+  }
   return pts;
 }

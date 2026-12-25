@@ -20,6 +20,11 @@ const CHESTS = [
   { x: 1755, y: 815,  rarity: "rare",     gold: 120, potion: 0, opened: false, label: "Shrine Offering 神龛贡品" },
   { x: 295,  y: 1545, rarity: "uncommon", gold: 85,  potion: 1, opened: false, label: "Harbor Crate 码头货箱" },
   { x: 2885, y: 2155, rarity: "rare",     gold: 150, potion: 0, opened: false, label: "Roost Cache 龙巢宝箱" },
+  { x: 420,  y: 3180, rarity: "rare",     gold: 160, potion: 1, opened: false, label: "Frozen Lake Cache 冰湖宝箱" },
+  { x: 2750, y: 3180, rarity: "rare",     gold: 170, potion: 1, opened: false, label: "Meadow Cache 花海宝箱" },
+  { x: 4580, y: 420,  rarity: "epic",     gold: 280, potion: 1, opened: false, label: "Crystal Hoard 晶洞宝藏" },
+  { x: 4580, y: 2250, rarity: "legendary",gold: 420, potion: 2, opened: false, label: "Wyrm's Hoard 巨龙宝藏" },
+  { x: 4580, y: 3180, rarity: "epic",     gold: 300, potion: 1, opened: false, label: "Sky Harbor Cache 天空港宝箱" },
 ];
 
 /* ---------------- 6c. Monsters ----------------
@@ -32,6 +37,11 @@ const ENEMY_TYPES = {
   wolf:     { name: "Frost Wolf",  cn: "霜狼",     lv: 4, hp: 48,  dmg: 11, speed: 158, gold: 30, xp: 42, r: 24, color: "#9fb6c9" },
   skeleton: { name: "Skeleton",    cn: "骷髅兵",   lv: 5, hp: 72,  dmg: 13, speed: 96,  gold: 48, xp: 58, r: 20, color: "#e8e4d8" },
   golem:    { name: "Frost Golem", cn: "寒冰巨像", lv: 8, hp: 260, dmg: 19, speed: 66,  gold: 220, xp: 180, r: 42, color: "#7fd4e8", elite: true },
+  wraith:   { name: "Ice Wraith",  cn: "冰魂",     lv: 6, hp: 84,  dmg: 15, speed: 104, gold: 62,  xp: 74,  r: 21, color: "#a8dcf2", icon: "👻" },
+  boar:     { name: "Meadow Boar", cn: "花海野猪", lv: 4, hp: 78,  dmg: 12, speed: 132, gold: 44,  xp: 52,  r: 24, color: "#a8763e", icon: "🐗" },
+  shardling:{ name: "Shardling",   cn: "晶簇怪",   lv: 7, hp: 110, dmg: 17, speed: 82,  gold: 86,  xp: 96,  r: 23, color: "#b45cff", icon: "💎" },
+  imp:      { name: "Magma Imp",   cn: "熔火小鬼", lv: 7, hp: 92,  dmg: 18, speed: 128, gold: 92,  xp: 102, r: 20, color: "#e85d3c", icon: "👺" },
+  harpy:    { name: "Sky Harpy",   cn: "鹰身女妖", lv: 8, hp: 104, dmg: 19, speed: 150, gold: 110, xp: 118, r: 22, color: "#5a8ec9", icon: "🦅" },
 };
 const enemies = [];
 function spawnEnemy(type, x, y) {
@@ -48,6 +58,11 @@ spawnEnemy("golem", 2975, 845);
 spawnEnemy("slime", 980, 1010);  spawnEnemy("goblin", 2050, 1010);
 spawnEnemy("skeleton", 1470, 700); spawnEnemy("skeleton", 1740, 700);
 spawnEnemy("wolf", 780, 2050);   spawnEnemy("slime", 2280, 2050);
+spawnEnemy("wraith", 420, 2780); spawnEnemy("wraith", 1150, 2850); spawnEnemy("wraith", 650, 3420);
+spawnEnemy("boar", 1950, 2780);  spawnEnemy("boar", 2750, 2850);   spawnEnemy("boar", 2200, 3420);
+spawnEnemy("shardling", 3650, 420); spawnEnemy("shardling", 4580, 760); spawnEnemy("shardling", 3850, 820);
+spawnEnemy("imp", 3650, 1600);   spawnEnemy("imp", 4580, 1750);    spawnEnemy("imp", 3900, 2250);
+spawnEnemy("harpy", 3650, 2780); spawnEnemy("harpy", 4580, 2850);  spawnEnemy("harpy", 3950, 3420);
 /* Clear trees out of monster homes, chest spots and the hermit camp so
    nothing spawns stuck inside a pine. */
 for (let i = trees.length - 1; i >= 0; i--) {
@@ -85,7 +100,7 @@ function heroDamage(base) {
   return { dmg: Math.round(base * (0.85 + Math.random() * 0.4) * (crit ? 1.8 : 1)), crit };
 }
 function attack() {
-  if (S.mode !== "play" || S.atkCd > 0 || mount.occupied) return;
+  if (S.mode !== "play" || S.atkCd > 0 || mount.occupied || S.flying) return;
   S.atkCd = 0.38; S.swingT = 0.24;
   // Face the nearest living monster in reach, like a real action RPG.
   let near = null, nd = 175;
@@ -94,7 +109,9 @@ function attack() {
     const d = dist(player.x, player.y, e.x, e.y);
     if (d < nd) { nd = d; near = e; }
   }
-  if (near) player.face = near.x >= player.x ? 1 : -1;
+  if (!boss.dead && dist(player.x, player.y, boss.x, boss.y) < 240)
+    player.face = boss.x >= player.x ? 1 : -1;
+  else if (near) player.face = near.x >= player.x ? 1 : -1;
   S.swingDir = player.face;
   sfx.slash();
   let hitAny = false;
@@ -108,10 +125,15 @@ function attack() {
       hitAny = true;
     }
   }
+  if (!boss.dead && dist(player.x, player.y, boss.x, boss.y) < 178 &&
+      (boss.x - player.x) * player.face > -40) {
+    const bd = heroDamage(17 + heroLevel() * 1.6);
+    damageBoss(bd.dmg, bd.crit); hitAny = true;
+  }
   if (!hitAny) burst(player.x + player.face * 44, player.y - 34, "rgba(220,235,255,0.9)", 5, 90, 0.3, 3);
 }
 function frostNova() {
-  if (S.mode !== "play" || S.novaCd > 0 || mount.occupied) return;
+  if (S.mode !== "play" || S.novaCd > 0 || mount.occupied || S.flying) return;
   if (S.mp < 16) { showToast("🔮 Not enough MP 法力不足", 1.4); return; }
   S.mp -= 16; S.novaCd = 6; S.swingT = 0.3; S.swingDir = player.face;
   sfx.nova();
@@ -126,6 +148,11 @@ function frostNova() {
       const { dmg, crit } = heroDamage(30 + heroLevel() * 2);
       damageEnemy(e, dmg, crit, player.x, player.y);
     }
+  }
+  if (!boss.dead && dist(player.x, player.y, boss.x, boss.y) < 262) {
+    boss.slowT = 2.2;
+    const bd = heroDamage(30 + heroLevel() * 2);
+    damageBoss(bd.dmg, bd.crit);
   }
 }
 function usePotion() {
@@ -184,7 +211,7 @@ function hurtPlayer(dmg, fromX, fromY) {
     // Friendly respawn at the Guild rune circle — no progress lost.
     S.hp = S.maxHp; S.mp = S.maxMp;
     player.x = 1600; player.y = 560; player.kx = 0; player.ky = 0;
-    mount.occupied = false;
+    mount.occupied = false; S.flying = false;
     for (const e of enemies) e.aggro = false;
     addRing(player.x, player.y - 20, 150, "rgba(140,110,240,0.95)");
     burst(player.x, player.y - 40, "#b45cff", 36, 180, 0.9, 4.2);
@@ -231,7 +258,7 @@ function updateCombat(dt) {
       if (dHero > t.r + 30) {
         const dx = (player.x - e.x) / dHero, dy = (player.y - e.y) / dHero;
         moveEntity(e, dx * t.speed * slow * dt, dy * t.speed * slow * dt, t.r * 0.7);
-      } else if (e.atkCd <= 0) {
+      } else if (e.atkCd <= 0 && !S.flying) {
         e.atkCd = 1.15;
         hurtPlayer(Math.round(t.dmg * (0.8 + Math.random() * 0.45)), e.x, e.y);
       }
@@ -469,16 +496,17 @@ function drawEnemy(e, ox, oy) {
     text("👑 ELITE 精英", x, y - 186 + bob, 16, "#ffd166", "center", 900);
   } else { // goblin / skeleton: little humanoids
     const skel = e.type === "skeleton";
-    drawPerson(x, y, { coat: flash ? "#ffffff" : (skel ? "#d8d2c2" : "#6e8f3e"),
-      cloak: flash ? "#fff" : (skel ? "#8a8474" : "#4c6428"),
-      scarf: skel ? "#3a3a44" : "#a83a32", hat: !skel, hatColor: "#6e8f3e",
-      hair: skel ? "#e8e4d8" : "#3a2c22",
+    drawPerson(x, y, { coat: flash ? "#ffffff" : (skel ? "#d8d2c2" : t.color),
+      cloak: flash ? "#fff" : (skel ? "#8a8474" : shade(t.color, -42)),
+      scarf: skel ? "#3a3a44" : "#a83a32", hat: e.type === "goblin", hatColor: "#6e8f3e",
+      hair: skel ? "#e8e4d8" : shade(t.color, -30),
       face: e.face, walk: e.walk, moving: e.aggro, scale: 0.96 });
     if (!skel) { // pointy goblin ears
       ctx.fillStyle = flash ? "#fff" : "#7fae4c";
       ctx.beginPath(); ctx.moveTo(x - 10, y - 60); ctx.lineTo(x - 27, y - 68); ctx.lineTo(x - 10, y - 50); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(x + 10, y - 60); ctx.lineTo(x + 27, y - 68); ctx.lineTo(x + 10, y - 50); ctx.closePath(); ctx.fill();
     }
+    if (t.icon) text(t.icon, x, y - 84, 24, "#fff", "center", 400);
     // Weapon in hand.
     ctx.strokeStyle = skel ? "#d7e3f2" : "#c9a06b"; ctx.lineWidth = 4.4; ctx.lineCap = "round";
     const wx = x + e.face * 19, wy = y - 30 + Math.sin(e.walk) * 3;

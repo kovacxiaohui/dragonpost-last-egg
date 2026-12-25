@@ -22,8 +22,11 @@ function shadowEllipse(x, y, rx, ry, a) {
 /* ---------------- 13. World rendering ---------------- */
 function drawGround(ox, oy) {
   // Snowy dusk ground with a soft blue-violet gradient.
+  const dl = daylight();   // v3 day/night: bright noon snow -> dusk blue
   const g = ctx.createLinearGradient(0, 0, 0, VH);
-  g.addColorStop(0, "#7e93c4"); g.addColorStop(0.5, "#97a9d2"); g.addColorStop(1, "#aebadd");
+  g.addColorStop(0, mixHex("#6d82b8", "#bfe0f7", dl));
+  g.addColorStop(0.5, mixHex("#8799c6", "#dceefb", dl));
+  g.addColorStop(1, mixHex("#9dadd2", "#f2f8ff", dl));
   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   // Plaza / park patches for texture (deterministic positions).
   ctx.fillStyle = "rgba(255,255,255,0.22)";
@@ -103,7 +106,11 @@ function drawRoads(ox, oy) {
     for (const rx of V_ROADS) {
       ctx.fillStyle = pass ? "#4a5064" : "#c9cfdd";
       const w = pass ? ROAD_W : ROAD_W + 30;
-      ctx.fillRect(rx - w / 2 - ox, 0, w, VH);
+      if (BRIDGE_X.includes(rx)) ctx.fillRect(rx - w / 2 - ox, 0, w, VH);
+      else {  // road stops at the riverbanks; only bridges cross
+        ctx.fillRect(rx - w / 2 - ox, 0, w, RIVER_Y0 - oy);
+        ctx.fillRect(rx - w / 2 - ox, RIVER_Y1 - oy, w, VH - (RIVER_Y1 - oy));
+      }
     }
   }
   // Bridge decks + rails where vertical roads cross the river.
@@ -127,7 +134,13 @@ function drawRoads(ox, oy) {
   // Dashed center lines.
   ctx.strokeStyle = "rgba(255,226,150,0.85)"; ctx.lineWidth = 4; ctx.setLineDash([26, 24]);
   for (const ry of H_ROADS) { ctx.beginPath(); ctx.moveTo(0, ry - oy); ctx.lineTo(VW, ry - oy); ctx.stroke(); }
-  for (const rx of V_ROADS) { ctx.beginPath(); ctx.moveTo(rx - ox, 0); ctx.lineTo(rx - ox, VH); ctx.stroke(); }
+  for (const rx of V_ROADS) {
+    if (BRIDGE_X.includes(rx)) { ctx.beginPath(); ctx.moveTo(rx - ox, 0); ctx.lineTo(rx - ox, VH); ctx.stroke(); }
+    else {
+      ctx.beginPath(); ctx.moveTo(rx - ox, 0); ctx.lineTo(rx - ox, RIVER_Y0 - oy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(rx - ox, RIVER_Y1 - oy); ctx.lineTo(rx - ox, VH); ctx.stroke();
+    }
+  }
   ctx.setLineDash([]);
   // Crosswalks at intersections.
   ctx.fillStyle = "rgba(240,244,252,0.75)";
@@ -289,7 +302,7 @@ function drawLampGlow(ox, oy) {
     const x = l.x - ox, y = l.y - oy;
     if (x < -130 || x > VW + 130 || y < -130 || y > VH + 130) continue;
     const g = ctx.createRadialGradient(x, y - 34, 2, x, y - 34, 105);
-    g.addColorStop(0, "rgba(255,205,110,0.34)"); g.addColorStop(1, "rgba(255,205,110,0)");
+    g.addColorStop(0, "rgba(255,205,110," + (0.38 - daylight() * 0.24) + ")"); g.addColorStop(1, "rgba(255,205,110,0)");
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 34, 105, 0, 6.29); ctx.fill();
   }
   ctx.restore();
