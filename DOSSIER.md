@@ -1,9 +1,9 @@
-# Source outline — DRAGONPOST: 7 Regions, 15 Landmarks, Wyvern Flight & a 3-Phase Dragon Boss (for the judge)
+# Source outline — DRAGONPOST — Egg Resonance, 7 Regions, 15 Landmarks & Wyvern Flight vs a 3-Phase Dragon Boss (for the judge)
 
 **7 regions · 15 landmarks · 12 named quest NPCs · 7-step main quest +
 5 side quests · 48 Star Shards · 10 treasure chests · 30 monsters of
 10 types + a 3-phase dragon boss · wyvern flight · world map with fast
-travel · day/night cycle** in a 4800×3600 open world.
+travel · day/night cycle · Egg Resonance light pillar** in a 4800×3600 open world.
 
 Static files under `game/`: `index.html` loads eight classic scripts from
 `game/src/` in order. No libraries, no CDN, no network requests, no

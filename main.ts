@@ -10,7 +10,8 @@
 // running side quests, earning gold and XP and levelling up. Beyond the
 // main quest: 7 regions, 15 landmarks, 5 side quests, 48 Star Shards, 10
 // chests, 30 monsters of 10 types, a 3-phase Magma Wyrm boss, wyvern
-// flight, a world map with fast travel, and a day/night cycle.
+// flight, a world map with fast travel, a day/night cycle, and the Egg
+// Resonance light pillar that marks the carried Dragon Egg.
 // This program hands the entry in: it
 // copies game/ and screenshots/ beside this file to /output and writes
 // /output/dossier.json with the vendored make.fun library, exactly as the

@@ -1,4 +1,4 @@
-# DRAGONPOST — 7 Regions, 15 Landmarks, Wyvern Flight & a 3-Phase Dragon Boss: Deliver the Last Egg
+# DRAGONPOST — Egg Resonance, 7 Regions, 15 Landmarks & Wyvern Flight vs a 3-Phase Dragon Boss
 
 *The Last Egg of Aethervale · 龙邮：埃瑟谷的最后一枚龙蛋*
 
@@ -9,7 +9,7 @@
 **7 regions · 15 landmarks · 12 named quest NPCs · 7-step main quest +
 5 side quests · 48 Star Shards · 10 treasure chests · 30 monsters of
 10 types + a 3-phase dragon boss · wyvern flight · world map with fast
-travel · full day/night cycle** — a complete, original open-world
+travel · full day/night cycle · Egg Resonance light pillar** — a complete, original open-world
 fantasy RPG in a 4800×3600 world, built as static files
 (`game/index.html` + `game/src/*.js`). Pure Canvas 2D, **zero network
 requests, zero external assets** — all art, sound and world generation
