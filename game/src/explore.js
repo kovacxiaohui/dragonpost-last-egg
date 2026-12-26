@@ -11,9 +11,9 @@ const REGIONS = [
   { id:"town",    en:"Aethervale Town",   cn:"埃瑟谷镇",   icon:"🏰", x0:0,    y0:0,    x1:3350, y1:2480, color:"#b9c8e4", plate:[1600,640] },
   { id:"forest",  en:"Whisperwood",       cn:"耳语森林",   icon:"🌲", x0:2260, y0:500,  x1:3140, y1:1040, color:"#2e6e50", plate:[2385,545] },
   { id:"crystal", en:"Crystal Caverns",   cn:"晶洞",       icon:"💎", x0:3350, y0:80,   x1:4720, y1:1020, color:"#6a4a9e", plate:[4040,180] },
-  { id:"ember",   en:"Ember Shrine",      cn:"余烬神龛火山", icon:"🌋", x0:3350, y0:1380, x1:4720, y1:2380, color:"#8e3b26", plate:[4040,1480] },
+  { id:"ember",   en:"Ember Shrine",      cn:"余烬神龛火山", icon:"🌋", x0:3350, y0:1380, x1:4720, y1:2380, color:"#c1441e", plate:[4040,1480] },
   { id:"lake",    en:"Frozen Lake",       cn:"冻结湖",     icon:"🧊", x0:80,   y0:2480, x1:1520, y1:3520, color:"#9fd4e8", plate:[800,2580] },
-  { id:"meadow",  en:"Sunpetal Meadow",   cn:"向阳花海",   icon:"🌻", x0:1620, y0:2480, x1:3220, y1:3520, color:"#7ab648", plate:[2420,2580] },
+  { id:"meadow",  en:"Sunpetal Meadow",   cn:"向阳花海",   icon:"🌻", x0:1620, y0:2480, x1:3220, y1:3520, color:"#4fae24", plate:[2420,2580] },
   { id:"sky",     en:"Sky Harbor",        cn:"天空港",     icon:"🛩️", x0:3320, y0:2480, x1:4720, y1:3520, color:"#5a8ec9", plate:[4020,2580] },
 ];
 function regionAt(x, y) {
@@ -408,7 +408,7 @@ function drawRegions(ox, oy) {
     /* Region name plate. */
     const lx = r.plate[0] - ox, ly = r.plate[1] - oy;
     if (lx > -260 && lx < VW + 260 && ly > -60 && ly < VH + 60) {
-      const label = r.icon + " " + r.en + " · " + r.cn;
+      const label = r.icon + " " + r.en + (S.shot ? "" : " · " + r.cn);
       ctx.font = "700 19px 'Segoe UI', system-ui, 'Microsoft YaHei', sans-serif";
       const tw = ctx.measureText(label).width + 32;
       ctx.fillStyle = "rgba(20,26,52,0.86)"; rr2(lx - tw/2, ly - 19, tw, 38, 19); ctx.fill();
@@ -548,13 +548,13 @@ function drawBoss(ox, oy) {
        x, y - 218 + bob, 18, "#ffb37a", "center", 900);
 }
 function drawWyvern(ox, oy) {
-  const x = wyvern.x - ox, y = wyvern.y - oy - wyvern.alt * 86;
+  const x = wyvern.x - ox, y = wyvern.y - oy - wyvern.alt * 104;
   if (x < -220 || x > VW + 220 || y < -240 || y > VH + 160) return;
   shadowEllipse(wyvern.x - ox + wyvern.alt * 34, wyvern.y - oy + 16,
                 74 - wyvern.alt * 22, 20 - wyvern.alt * 6, 0.30 - wyvern.alt * 0.13);
-  ctx.save(); ctx.translate(x, y); ctx.rotate(wyvern.angle); if (S.flying) ctx.scale(1.22, 1.22);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(wyvern.angle); if (S.flying) ctx.scale(1.45, 1.45);
   const flap = Math.sin(S.t * (S.flying ? 10 : 3.2)) * (S.flying ? 34 : 9);
-  ctx.fillStyle = "#2f7a6e";                                      // wings
+  ctx.fillStyle = "#159e84";                                      // wings
   for (const s of [-1, 1]) {
     ctx.beginPath(); ctx.moveTo(2, s * 12);
     ctx.quadraticCurveTo(-28, s * (86 + flap), -86, s * (72 + flap * 0.7));
@@ -563,7 +563,7 @@ function drawWyvern(ox, oy) {
   ctx.strokeStyle = "#256356"; ctx.lineWidth = 11; ctx.lineCap = "round";  // tail
   ctx.beginPath(); ctx.moveTo(-44, 0); ctx.quadraticCurveTo(-82, 8, -104, -6); ctx.stroke();
   const bg = ctx.createLinearGradient(0, -24, 0, 24);             // body
-  bg.addColorStop(0, "#3f9e8a"); bg.addColorStop(1, "#256356");
+  bg.addColorStop(0, "#2ec4a6"); bg.addColorStop(1, "#14705c");
   ctx.fillStyle = bg;
   ctx.beginPath(); ctx.ellipse(0, 0, 54, 25, 0, 0, 6.29); ctx.fill();
   ctx.fillStyle = "#8e2f38"; rr2(-20, -24, 38, 48, 9); ctx.fill();  // saddle blanket
@@ -579,7 +579,7 @@ function drawWyvern(ox, oy) {
   ctx.restore();
   if (S.flying)
     drawPerson(x, y - 24, { coat:"#1f6f8e", cloak:"#274b73", scarf:"#ffd166", hood:true,
-      sword:true, face:player.face, moving:false, scale:0.92 });
+      sword:true, face:player.face, moving:false, scale:1.0 });
   else if (S.mode === "play" && dist(player.x, player.y, wyvern.x, wyvern.y) < 170) {
     const bob = Math.sin(S.t * 3.4) * 4;
     ctx.fillStyle = "rgba(20,26,52,0.9)"; rr2(x - 190, y - 108 + bob, 380, 38, 19); ctx.fill();

@@ -573,6 +573,9 @@ function drawEggAura(ox, oy) {
   g.addColorStop(0, "rgba(255,190,60,0.42)"); g.addColorStop(0.55, "rgba(255,150,40,0.18)");
   g.addColorStop(1, "rgba(255,150,40,0)");
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 118 * pulse, 0, 6.29); ctx.fill();
+  const beam = ctx.createLinearGradient(x, y - 340, x, y);   // egg resonance pillar
+  beam.addColorStop(0, "rgba(255,201,63,0)"); beam.addColorStop(1, "rgba(255,201,63,0.36)");
+  ctx.fillStyle = beam; ctx.fillRect(x - 13, y - 340, 26, 340);
   for (let i = 0; i < 9; i++) {
     const a = S.t * 2.4 + i / 9 * 6.283;
     text("✦", x + Math.cos(a) * 62, y + Math.sin(a) * 40, 16, "#ffd166", "center", 400);

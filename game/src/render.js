@@ -10,6 +10,7 @@ function rr2(x, y, w, h, r) { // rounded rect path
   ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 function text(str, x, y, size, color, align, weight) {
+  if (S.shot) str = String(str).replace(/\s*[\u3400-\u9fff]+/g, "").replace(/\s{2,}/g, " ");
   ctx.font = (weight || 600) + " " + size + "px 'Segoe UI', system-ui, 'Microsoft YaHei', sans-serif";
   ctx.textAlign = align || "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = color; ctx.fillText(str, x, y);
@@ -99,12 +100,12 @@ function drawRoads(ox, oy) {
   // Sidewalks then asphalt, for every road; bridges over the river.
   for (const pass of [0, 1]) {
     for (const ry of H_ROADS) {
-      ctx.fillStyle = pass ? "#4a5064" : "#c9cfdd";
+      ctx.fillStyle = pass ? "#7d6a52" : "#e6d7b8";
       const w = pass ? ROAD_W : ROAD_W + 30;
       ctx.fillRect(0, ry - w / 2 - oy, VW, w);
     }
     for (const rx of V_ROADS) {
-      ctx.fillStyle = pass ? "#4a5064" : "#c9cfdd";
+      ctx.fillStyle = pass ? "#7d6a52" : "#e6d7b8";
       const w = pass ? ROAD_W : ROAD_W + 30;
       if (BRIDGE_X.includes(rx)) ctx.fillRect(rx - w / 2 - ox, 0, w, VH);
       else {  // road stops at the riverbanks; only bridges cross
@@ -117,7 +118,7 @@ function drawRoads(ox, oy) {
   for (const bx of BRIDGE_X) {
     const x = bx - ox, y0 = RIVER_Y0 - oy - 16, y1 = RIVER_Y1 - oy + 16;
     ctx.fillStyle = "#8a5a3b"; ctx.fillRect(x - ROAD_W/2 - 10, y0, ROAD_W + 20, y1 - y0);
-    ctx.fillStyle = "#4a5064"; ctx.fillRect(x - ROAD_W/2, y0, ROAD_W, y1 - y0);
+    ctx.fillStyle = "#7d6a52"; ctx.fillRect(x - ROAD_W/2, y0, ROAD_W, y1 - y0);
     ctx.fillStyle = "#c0392b";
     ctx.fillRect(x - ROAD_W/2 - 12, y0, 9, y1 - y0);
     ctx.fillRect(x + ROAD_W/2 + 3, y0, 9, y1 - y0);

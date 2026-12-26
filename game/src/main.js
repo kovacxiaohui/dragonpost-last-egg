@@ -72,7 +72,7 @@ function render() {
   const dl = daylight();
   const vg = ctx.createRadialGradient(VW/2, VH/2, Math.min(VW, VH) * 0.40, VW/2, VH/2, Math.max(VW, VH) * 0.80);
   vg.addColorStop(0, "rgba(26,30,74,0)");
-  vg.addColorStop(1, "rgba(16,20,56," + (0.62 - dl * 0.48) + ")");
+  vg.addColorStop(1, "rgba(16,20,56," + (0.55 - dl * 0.47) + ")");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
   ctx.fillStyle = dl > 0.72 ? "rgba(255,214,140," + (dl - 0.72) * 0.35 + ")"
                             : "rgba(46,52,118," + (0.72 - dl) * 0.30 + ")";
@@ -100,7 +100,7 @@ function render() {
   /* Snowfall (screen space). */
   ctx.fillStyle = "rgba(255,255,255,0.9)";
   for (const f of snow) {
-    ctx.globalAlpha = 0.45 + f.r * 0.18;
+    ctx.globalAlpha = (0.45 + f.r * 0.18) * Math.max(0.08, 1.1 - dl);
     ctx.beginPath(); ctx.arc(f.x * VW, f.y * VH, f.r, 0, 6.29); ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -132,15 +132,15 @@ function stageShot(n) {
     S.kills = 6; S.chestsOpened = 3; S.sideQuest = 1; S.potions = 3;
     SIDE_QUESTS[0].state = 1; SIDE_QUESTS[0].base = 14;
     SIDE_QUESTS[2].state = 1; SIDE_QUESTS[2].base = 2;
-    S.flying = true; wyvern.alt = 1; wyvern.angle = -0.32; wyvern.stamina = 12;
-    player.x = 2950; player.y = 2980; player.face = 1;
+    S.flying = true; wyvern.alt = 1; wyvern.angle = -0.12; wyvern.stamina = 12;
+    player.x = 2050; player.y = 2980; player.face = 1;
     wyvern.x = player.x; wyvern.y = player.y;
     mount.x = 1760; mount.y = 560; mount.occupied = false;
-    cam.x = 3130; cam.y = 2940;
+    cam.x = 2150; cam.y = 2910;
     burst(player.x, player.y - 130, "#ffc93f", 34, 150, 1.1, 4.2);
     burst(player.x - 90, player.y - 70, "#aee6ff", 20, 120, 1.0, 3.8);
     addFloater(player.x + 195, player.y - 120, "[LEGENDARY] Dragon Egg", "#ff9d1c", 22);
-    showToast("🐲 Wyvern flight over Sunpetal Meadow — 7 regions await!", 60);
+    showToast("🐲 Egg Resonance lights the way — wyvern flight, 7 regions await!", 60);
   } else if (n === 2) {    // Boss: Magma Wyrm phase 2 in the Ember Shrine volcano
     discoverAll(); takeShards(27);
     S.mode = "play"; S.taskIdx = 2; S.carrying = null; S.dayT = 0.63;
@@ -172,7 +172,6 @@ function stageShot(n) {
     burst(boss.x - 80, boss.y - 90, "#ffd166", 22, 190, 0.8, 4.4);
     addFloater(boss.x - 150, boss.y - 150, "CRIT -47", "#ffd166", 27);
     addFloater(player.x - 30, player.y - 132, "❄ Frost Nova", "#aee6ff", 21);
-    S.banner = { text: "🌋 Ember Shrine Volcano", until: S.t + 60 };
     showToast("🐲 Magma Wyrm Phase 2 — dodge the red eruption circles!", 60);
   } else if (n === 3) {    // World map: 7 regions, exploration %, fast travel
     discoverAll(); takeShards(27);
@@ -186,7 +185,7 @@ function stageShot(n) {
     cam.x = 2420; cam.y = 3020;
   } else if (n === 4) {    // Quest complete at night, Winterfest Market behind
     discoverAll(); takeShards(36);
-    S.mode = "win"; S.taskIdx = TASKS.length; S.dayT = 0.93;
+    S.mode = "win"; S.taskIdx = TASKS.length; S.dayT = 0.72;
     S.gold = 3240; S.xp = 1240; S.elapsed = 612;
     S.hp = 128; S.mp = 64; S.kills = 23; S.chestsOpened = 8; S.sideQuest = 2;
     S.bossKilled = true; boss.dead = true;
