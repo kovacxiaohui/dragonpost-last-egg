@@ -1,4 +1,6 @@
-# DRAGONPOST — The Last Egg of Aethervale 龙邮：埃瑟谷的最后一枚龙蛋
+# DRAGONPOST — 7 Regions, 15 Landmarks, Wyvern Flight & a 3-Phase Dragon Boss: Deliver the Last Egg
+
+*The Last Egg of Aethervale · 龙邮：埃瑟谷的最后一枚龙蛋*
 
 [![make.fun bounty](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/kovacxiaohui/dragonpost-last-egg/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard)

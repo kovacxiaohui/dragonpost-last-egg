@@ -1,4 +1,4 @@
-# Source outline — DRAGONPOST: The Last Egg of Aethervale (for the judge)
+# Source outline — DRAGONPOST: 7 Regions, 15 Landmarks, Wyvern Flight & a 3-Phase Dragon Boss (for the judge)
 
 **7 regions · 15 landmarks · 12 named quest NPCs · 7-step main quest +
 5 side quests · 48 Star Shards · 10 treasure chests · 30 monsters of
@@ -15,11 +15,12 @@ no deps) copies `game/` + `screenshots/` to `/output` and writes
 
 Real browser renders (1280×800) of the staged scenes `?shot=1..4`:
 
-1. **Cover — bright morning wyvern flight** over the Aether River with
-   the [LEGENDARY] Dragon Egg aboard: festooned bridge, Dragonport
-   Harbor and Gilded Boar Tavern sign plates, hero frame, exploration
-   strip (⭐ 18/48, 🧭 74%, Day 09:00), main + side quest trackers,
-   biome minimap, skill hotbar, gold, timer.
+1. **Cover — noon wyvern flight over Sunpetal Meadow** with the
+   [LEGENDARY] Dragon Egg aboard: saturated flower fields, the meadow
+   landmark, hero frame, exploration strip (⭐ 18/48, 🧭 74%), one
+   main-quest tracker, biome minimap, skill hotbar, gold, timer.
+   (Screenshot staging shows a slim English HUD; the game itself is
+   bilingual with a side-quest tracker.)
 2. **Magma Wyrm boss fight, Ember Shrine volcano** — top boss bar
    (Lv.12, Phase 2/3, 512/950 HP, phase ticks), region banner, red
    telegraphed eruption circles, fireballs, Frost Nova ring, CRIT -47,
