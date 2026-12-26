@@ -20,7 +20,7 @@ function drawHUD() {
   ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(64, 64, 36, 0, 6.29); ctx.fill();
   ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 3; ctx.stroke();
   text("⚔️", 64, 66, 34, "#fff", "center", 400);
-  text("Kael 凯尔", 114, 40, 21, "#ffffff", "left", 800);
+  text(S.shot ? "Kael" : "Kael 凯尔", 114, 40, 21, "#ffffff", "left", 800);
   text("Lv." + lv + " Adventurer", 336, 40, 15, "#ffd98a", "right", 700);
   const bar = (x, y, w, h, frac, c0, c1, label) => {
     ctx.fillStyle = "rgba(10,14,34,0.85)"; rr2(x, y, w, h, h / 2); ctx.fill();
@@ -45,23 +45,23 @@ function drawHUD() {
   /* Quest tracker (right, under the minimap). */
   const qx = VW - 322, qy = 306;
   panel(qx, qy, 304, 166, 18);
-  text("⚔ MAIN QUEST 主线任务", qx + 18, qy + 26, 16, "#ffd166", "left", 800);
+  text(S.shot ? "⚔ MAIN QUEST" : "⚔ MAIN QUEST 主线任务", qx + 18, qy + 26, 16, "#ffd166", "left", 800);
   text(task.quest, qx + 18, qy + 54, 20, "#ffffff", "left", 800);
   text(task.icon + " " + task.en, qx + 18, qy + 82, 13.5, "#cfe0f5", "left", 600);
-  text(task.cn, qx + 18, qy + 103, 14, "#9fd8ff", "left", 600);
+  text(S.shot ? "7 regions · 15 landmarks · 48 shards" : task.cn, qx + 18, qy + 103, 14, "#9fd8ff", "left", 600);
   text("📍 " + dObj + " m · " + L.en, qx + 18, qy + 125, 14, "#ffe9b0", "left", 700);
-  text("Reward 奖励 🪙" + task.gold + " · " + task.xp + " XP", qx + 18, qy + 147, 13.5, "#ffd166", "left", 700);
+  text((S.shot ? "Reward 🪙" : "Reward 奖励 🪙") + task.gold + " · " + task.xp + " XP", qx + 18, qy + 147, 13.5, "#ffd166", "left", 700);
   for (let i = 0; i < TASKS.length; i++) {
     ctx.fillStyle = i < S.taskIdx ? "#6ee7a0" : i === S.taskIdx ? "#ffc93f" : "rgba(255,255,255,0.3)";
     ctx.beginPath(); ctx.arc(qx + 286 - (TASKS.length - 1 - i) * 14, qy + 147, 4.6, 0, 6.29); ctx.fill();
   }
 
-  drawSideQuestPanel(qx, qy + 178);   // v3: all 5 side quests
+  if (!S.shot) drawSideQuestPanel(qx, qy + 178);   // v3: all 5 side quests
 
   /* Gold + bag (bottom-left). */
   panel(18, VH - 84, 272, 66, 16);
   text("🪙 " + S.gold + " gold", 40, VH - 58, 25, "#ffd166", "left", 800);
-  text(S.carrying ? "🎒 " + S.carrying.item + " " + S.carrying.itemCn : "🎒 Bag empty 背包空",
+  text(S.carrying ? "🎒 " + S.carrying.item + (S.shot ? "" : " " + S.carrying.itemCn) : "🎒 Bag empty 背包空",
        40, VH - 31, 14.5, S.carrying ? RARITY[S.carrying.rarity] : "#cfe0f5", "left", 700);
 
   /* Item hotbar (bottom-center) with rarity-colored slots. */
@@ -94,8 +94,8 @@ function drawHUD() {
     text(S.carrying ? S.carrying.icon : "🎒", x + slot / 2, hy + slot / 2 + 1, 29, "#fff", "center", 400);
     text("Q", x + 10, hy + 11, 11, "#ffd166", "center", 800);
     if (S.carrying) {
-      const lbl = "[" + S.carrying.rarity.toUpperCase() + "] " + S.carrying.item + " · " +
-                  RARITY_CN[S.carrying.rarity] + S.carrying.itemCn;
+      const lbl = "[" + S.carrying.rarity.toUpperCase() + "] " + S.carrying.item +
+                  (S.shot ? "" : " · " + RARITY_CN[S.carrying.rarity] + S.carrying.itemCn);
       ctx.font = "800 16px 'Segoe UI', system-ui, 'Microsoft YaHei', sans-serif";
       const lw = ctx.measureText(lbl).width + 36;
       ctx.fillStyle = "rgba(16,20,44,0.85)"; rr2(VW / 2 - lw / 2, hy - 38, lw, 32, 16); ctx.fill();
@@ -183,7 +183,7 @@ function drawMinimap() {
   ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.4; ctx.stroke();
   ctx.restore();
   ctx.fillStyle = "rgba(20,26,52,0.82)"; rr2(mx + mw / 2 - 104, my + mh + 12, 208, 27, 13); ctx.fill();
-  text("🗺 Aethervale 埃瑟谷 · Tab 地图", mx + mw / 2, my + mh + 26, 14.5, "#ffe9b0", "center", 700);
+  text(S.shot ? "🗺 Aethervale · Tab map" : "🗺 Aethervale 埃瑟谷 · Tab 地图", mx + mw / 2, my + mh + 26, 14.5, "#ffe9b0", "center", 700);
 }
 
 /* Screen-edge arrow pointing at the objective when it is off-screen. */
@@ -262,8 +262,8 @@ function drawWinScreen() {
   panel(cx - 370, VH / 2 - 300, 740, 612, 26);
   text("🏆", cx, VH / 2 - 214, 54, "#fff", "center", 400);
   text("QUEST COMPLETE!", cx, VH / 2 - 154, 52, "#ffffff", "center", 900);
-  text("全部任务完成！埃瑟谷的英雄诞生了 🎉", cx, VH / 2 - 108, 26, "#ffd98a", "center", 800);
-  text("Guildmaster Elara 艾拉拉：干得漂亮，凯尔！公会以你为荣。", cx, VH / 2 - 68, 19, "#e6eefc", "center", 600);
+  text(S.shot ? "The hero of Aethervale is born! 🎉" : "全部任务完成！埃瑟谷的英雄诞生了 🎉", cx, VH / 2 - 108, 26, "#ffd98a", "center", 800);
+  text(S.shot ? "Guildmaster Elara: \"Well done, Kael — the Guild is proud!\"" : "Guildmaster Elara 艾拉拉：干得漂亮，凯尔！公会以你为荣。", cx, VH / 2 - 68, 19, "#e6eefc", "center", 600);
   const rows = [["🧪 Healing Potions 治疗药水 → Captain Rhea", "🪙 250", "rare"],
                 ["🥚 Dragon Egg 龙蛋 → Keeper Finn", "🪙 500", "legendary"],
                 ["⚔️ Runed Blade 符文之剑 → Champion Sera", "🪙 350", "epic"],

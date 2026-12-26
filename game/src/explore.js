@@ -552,7 +552,7 @@ function drawWyvern(ox, oy) {
   if (x < -220 || x > VW + 220 || y < -240 || y > VH + 160) return;
   shadowEllipse(wyvern.x - ox + wyvern.alt * 34, wyvern.y - oy + 16,
                 74 - wyvern.alt * 22, 20 - wyvern.alt * 6, 0.30 - wyvern.alt * 0.13);
-  ctx.save(); ctx.translate(x, y); ctx.rotate(wyvern.angle);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(wyvern.angle); if (S.flying) ctx.scale(1.22, 1.22);
   const flap = Math.sin(S.t * (S.flying ? 10 : 3.2)) * (S.flying ? 34 : 9);
   ctx.fillStyle = "#2f7a6e";                                      // wings
   for (const s of [-1, 1]) {
@@ -578,7 +578,7 @@ function drawWyvern(ox, oy) {
   if (S.carrying) text(S.carrying.icon, -34, -30, 26, "#fff", "center", 400);
   ctx.restore();
   if (S.flying)
-    drawPerson(x, y - 16, { coat:"#1f6f8e", cloak:"#274b73", scarf:"#ffd166", hood:true,
+    drawPerson(x, y - 24, { coat:"#1f6f8e", cloak:"#274b73", scarf:"#ffd166", hood:true,
       sword:true, face:player.face, moving:false, scale:0.92 });
   else if (S.mode === "play" && dist(player.x, player.y, wyvern.x, wyvern.y) < 170) {
     const bob = Math.sin(S.t * 3.4) * 4;
@@ -606,7 +606,7 @@ function drawBossBar() {
   if (boss.dead || !boss.aggro || S.mode !== "play") return;
   const w = Math.min(540, VW - 780), x = VW / 2 - w / 2, y = 24;
   panel(x - 14, y - 8, w + 28, 66, 16);
-  text("🐲 MAGMA WYRM 熔火巨龙  Lv.12 · Phase " + boss.phase + " / 3",
+  text((S.shot ? "🐲 MAGMA WYRM  Lv.12 · Phase " : "🐲 MAGMA WYRM 熔火巨龙  Lv.12 · Phase ") + boss.phase + " / 3",
        VW / 2, y + 13, 19, "#ffb37a", "center", 900);
   ctx.fillStyle = "rgba(10,14,34,0.9)"; rr2(x, y + 28, w, 17, 8); ctx.fill();
   const frac = clamp(boss.hp / boss.maxHp, 0, 1);
@@ -651,7 +651,7 @@ function drawWorldMap() {
   const m = mapRect();
   const sx = v => m.x + v / WORLD_W * m.w, sy = v => m.y + v / WORLD_H * m.h;
   panel(m.x - 18, m.y - 58, m.w + 36, m.h + 118, 22);
-  text("🗺 WORLD MAP 世界地图 — Aethervale 埃瑟谷", VW / 2, m.y - 34, 25, "#ffe9b0", "center", 900);
+  text(S.shot ? "🗺 WORLD MAP — Aethervale: 7 regions, 15 landmarks" : "🗺 WORLD MAP 世界地图 — Aethervale 埃瑟谷", VW / 2, m.y - 34, 25, "#ffe9b0", "center", 900);
   ctx.save(); rr2(m.x, m.y, m.w, m.h, 14); ctx.clip();
   ctx.fillStyle = "#aebadd"; ctx.fillRect(m.x, m.y, m.w, m.h);
   for (const r of REGIONS) {
@@ -664,7 +664,7 @@ function drawWorldMap() {
   for (const ry of H_ROADS) { ctx.beginPath(); ctx.moveTo(m.x, sy(ry)); ctx.lineTo(m.x + m.w, sy(ry)); ctx.stroke(); }
   for (const rx of V_ROADS) { ctx.beginPath(); ctx.moveTo(sx(rx), m.y); ctx.lineTo(sx(rx), m.y + m.h); ctx.stroke(); }
   for (const r of REGIONS)
-    text(r.icon + " " + (discoveredRegions.has(r.id) ? r.en + " " + r.cn : "???"),
+    text(r.icon + " " + (discoveredRegions.has(r.id) ? r.en + (S.shot ? "" : " " + r.cn) : "???"),
          sx((r.x0 + r.x1) / 2), sy(r.y0) + 17, 14.5,
          discoveredRegions.has(r.id) ? "#ffffff" : "rgba(255,255,255,0.65)", "center", 800);
   for (const s of SHARDS) if (!s.got) {
@@ -689,7 +689,7 @@ function drawWorldMap() {
     ctx.beginPath(); ctx.arc(sx(L.x), sy(L.y), hover ? 11 : 8, 0, 6.29); ctx.fill();
     ctx.strokeStyle = "#2b3350"; ctx.lineWidth = 2; ctx.stroke();
     text(known ? L.icon : "?", sx(L.x), sy(L.y) + 0.5, 12, "#2b3350", "center", 800);
-    if (known) text(L.en + " " + L.cn,
+    if (known) text(L.en + (S.shot ? "" : " " + L.cn),
       sx(L.x) + (L.id === "port" ? -26 : L.id === "tavern" ? 34 : 0),
       sy(L.y) + 20, 12, "#1c2440", "center", 700);
   }
@@ -699,9 +699,9 @@ function drawWorldMap() {
   ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
   text("Kael 凯尔", sx(player.x), sy(player.y) - 20, 14, "#ffffff", "center", 900);
   ctx.restore();
-  text("🧭 Exploration 探索度 " + explorationPct() + "%   ⭐ Star Shards 星辰碎片 " + S.shards + " / " + SHARDS.length +
-       "   🏰 Regions 区域 " + discoveredRegions.size + " / " + REGIONS.length +
-       "   📍 Landmarks 地标 " + discoveredLandmarks.size + " / " + LANDMARKS.length,
+  text("🧭 Exploration" + (S.shot ? " " : " 探索度 ") + explorationPct() + "%   ⭐ Star Shards" + (S.shot ? " " : " 星辰碎片 ") + S.shards + " / " + SHARDS.length +
+       "   🏰 Regions" + (S.shot ? " " : " 区域 ") + discoveredRegions.size + " / " + REGIONS.length +
+       "   📍 Landmarks" + (S.shot ? " " : " 地标 ") + discoveredLandmarks.size + " / " + LANDMARKS.length,
        VW / 2, m.y + m.h + 26, 16.5, "#ffe9b0", "center", 800);
   text("Click a discovered landmark to fast travel 点击已发现地标快速旅行 · Tab / Esc close 关闭",
        VW / 2, m.y + m.h + 50, 15, "#cfe0f5", "center", 600);

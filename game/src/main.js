@@ -124,23 +124,23 @@ function stageShot(n) {
   const discoverAll = () => { for (const r of REGIONS) discoveredRegions.add(r.id);
                               for (const L of LANDMARKS) discoveredLandmarks.add(L.id); };
   const takeShards = k => { SHARDS.forEach((s, i) => { if (i < k) s.got = true; }); S.shards = k; };
-  if (n === 1) {           // Cover: bright morning wyvern flight over the river, Dragon Egg aboard
+  if (n === 1) {           // Cover: noon wyvern flight over Sunpetal Meadow, Dragon Egg aboard
     discoverAll(); takeShards(18);
-    S.mode = "play"; S.taskIdx = 3; S.dayT = 0.40;
+    S.mode = "play"; S.taskIdx = 3; S.dayT = 0.44;
     S.carrying = { icon:"🥚", item:"Dragon Egg", itemCn:"龙蛋", rarity:"legendary" };
     S.gold = 1240; S.xp = 330; S.elapsed = 184; S.hp = 128; S.mp = 64;
     S.kills = 6; S.chestsOpened = 3; S.sideQuest = 1; S.potions = 3;
     SIDE_QUESTS[0].state = 1; SIDE_QUESTS[0].base = 14;
     SIDE_QUESTS[2].state = 1; SIDE_QUESTS[2].base = 2;
     S.flying = true; wyvern.alt = 1; wyvern.angle = -0.32; wyvern.stamina = 12;
-    player.x = 820; player.y = 1150; player.face = 1;
+    player.x = 2950; player.y = 2980; player.face = 1;
     wyvern.x = player.x; wyvern.y = player.y;
     mount.x = 1760; mount.y = 560; mount.occupied = false;
-    cam.x = 920; cam.y = 1070;
+    cam.x = 3130; cam.y = 2940;
     burst(player.x, player.y - 130, "#ffc93f", 34, 150, 1.1, 4.2);
     burst(player.x - 90, player.y - 70, "#aee6ff", 20, 120, 1.0, 3.8);
-    addFloater(player.x + 40, player.y - 215, "[LEGENDARY] Dragon Egg 龙蛋", "#ff9d1c", 22);
-    showToast("🐲 Flying the wyvern over the Aether River — 7 regions await! 骑飞龙越过以太河，7大区域等你探索！", 60);
+    addFloater(player.x + 195, player.y - 120, "[LEGENDARY] Dragon Egg", "#ff9d1c", 22);
+    showToast("🐲 Wyvern flight over Sunpetal Meadow — 7 regions await!", 60);
   } else if (n === 2) {    // Boss: Magma Wyrm phase 2 in the Ember Shrine volcano
     discoverAll(); takeShards(27);
     S.mode = "play"; S.taskIdx = 2; S.carrying = null; S.dayT = 0.63;
@@ -171,9 +171,9 @@ function stageShot(n) {
     burst(player.x, player.y - 34, "#aee6ff", 44, 250, 0.8, 4.2);
     burst(boss.x - 80, boss.y - 90, "#ffd166", 22, 190, 0.8, 4.4);
     addFloater(boss.x - 150, boss.y - 150, "CRIT -47", "#ffd166", 27);
-    addFloater(player.x - 30, player.y - 132, "❄ Frost Nova 冰霜新星", "#aee6ff", 21);
-    S.banner = { text: "🌋 Ember Shrine · 余烬神龛火山", until: S.t + 60 };
-    showToast("🐲 Magma Wyrm Phase 2 — dodge the red eruption circles! 熔火巨龙二阶段，躲开红圈！", 60);
+    addFloater(player.x - 30, player.y - 132, "❄ Frost Nova", "#aee6ff", 21);
+    S.banner = { text: "🌋 Ember Shrine Volcano", until: S.t + 60 };
+    showToast("🐲 Magma Wyrm Phase 2 — dodge the red eruption circles!", 60);
   } else if (n === 3) {    // World map: 7 regions, exploration %, fast travel
     discoverAll(); takeShards(27);
     S.mode = "play"; S.taskIdx = 3; S.dayT = 0.46; S.mapOpen = true;
